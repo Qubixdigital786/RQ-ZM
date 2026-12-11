@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const GUESTS_FILE = path.join(DATA_DIR, 'guests.json');
+const WISHES_FILE = path.join(DATA_DIR, 'wishes.json');
 const EXCEL_FILE = path.join(__dirname, 'Wedding-Guests.xlsx');
 const CSV_FILE = path.join(DATA_DIR, 'wedding_rsvps.csv');
 
@@ -46,9 +47,35 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Ensure guests.json exists
+// Ensure guests.json & wishes.json exist
 if (!fs.existsSync(GUESTS_FILE)) {
   fs.writeFileSync(GUESTS_FILE, JSON.stringify([], null, 2), 'utf8');
+}
+if (!fs.existsSync(WISHES_FILE)) {
+  fs.writeFileSync(WISHES_FILE, JSON.stringify([], null, 2), 'utf8');
+}
+
+function loadWishes() {
+  try {
+    const raw = fs.readFileSync(WISHES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveWishEntry(name, text, source = 'Wish Wall') {
+  const cleanName = String(name || '').replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const cleanMsg = String(text || '').replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (!cleanName || !cleanMsg) return null;
+  const list = loadWishes();
+  const key = (cleanName + '|' + cleanMsg).toLowerCase();
+  if (!list.some((w) => (String(w.name || '') + '|' + String(w.text || '')).toLowerCase() === key)) {
+    list.unshift({ name: cleanName, text: cleanMsg, createdAt: new Date().toISOString(), source });
+    fs.writeFileSync(WISHES_FILE, JSON.stringify(list.slice(0, 120), null, 2), 'utf8');
+  }
+  return { name: cleanName, text: cleanMsg };
 }
 
 // -------------------------------------------------------------
@@ -493,6 +520,72 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, status);
   }
 
+  // 1b. API: Warm Wishes & Duas (unified local + Google Sheet)
+  if (pathname === '/api/wishes' && req.method === 'GET') {
+    const combined = [...loadWishes()];
+    const guestNotes = loadGuests().filter((g) => g && String(g.message || '').trim()).map((g) => ({
+      name: g.replyName || g.name || 'Well Wisher',
+      text: String(g.message).trim(),
+      createdAt: g.updatedAt || '',
+      source: 'RSVP'
+    }));
+    const seen = new Set(combined.map((w) => (w.name + '|' + w.text).toLowerCase()));
+    for (const gw of guestNotes) {
+      const k = (gw.name + '|' + gw.text).toLowerCase();
+      if (!seen.has(k)) { seen.add(k); combined.push(gw); }
+    }
+    let sheetWishes = [];
+    let wishesTab = false;
+    if (SHEET_WEBAPP_URL) {
+      try {
+        const sResp = await fetch(`${SHEET_WEBAPP_URL}?action=get_wishes`, { headers: { Accept: 'application/json' } });
+        const sData = await sResp.json().catch(() => ({}));
+        if (sData && sData.wishesTab && Array.isArray(sData.wishes)) {
+          sheetWishes = sData.wishes;
+          wishesTab = true;
+        } else {
+          const gResp = await fetch(`${SHEET_WEBAPP_URL}?action=get_guests`, { headers: { Accept: 'application/json' } });
+          const gData = await gResp.json().catch(() => ({}));
+          if (Array.isArray(gData.guests)) {
+            sheetWishes = gData.guests.filter((g) => g && String(g.message || '').trim()).map((g) => ({
+              name: g.replyName || g.name || 'Well Wisher',
+              text: String(g.message).trim(),
+              createdAt: g.updatedAt || '',
+              source: 'RSVP'
+            }));
+          }
+        }
+      } catch (_) {}
+    }
+    for (const sw of sheetWishes) {
+      const k = (String(sw.name || '') + '|' + String(sw.text || '')).toLowerCase();
+      if (sw.text && !seen.has(k)) { seen.add(k); combined.push(sw); }
+    }
+    return sendJson(res, 200, { wishes: combined.slice(0, 60), wishesTab });
+  }
+
+  if (pathname === '/api/wishes' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const savedLocal = saveWishEntry(body.name, body.text || body.wish || body.message, body.source || 'Wish Wall');
+    if (!savedLocal) {
+      return sendJson(res, 400, { error: 'Please enter both your name and Dua / wish.' });
+    }
+    let syncedToSheet = false;
+    if (SHEET_WEBAPP_URL) {
+      try {
+        const saveUrl = new URL(SHEET_WEBAPP_URL);
+        saveUrl.searchParams.set('action', 'add_wish');
+        saveUrl.searchParams.set('name', savedLocal.name);
+        saveUrl.searchParams.set('wish', savedLocal.text);
+        saveUrl.searchParams.set('source', body.source || 'Wish Wall');
+        const resp = await fetch(saveUrl.toString(), { headers: { Accept: 'application/json' } });
+        const data = await resp.json().catch(() => ({}));
+        syncedToSheet = Boolean(data && data.saved && data.wishesTab);
+      } catch (_) {}
+    }
+    return sendJson(res, 200, { saved: true, syncedToSheet, wish: savedLocal });
+  }
+
   // 2. API: Get All Guests & Statistics
   if (pathname === '/api/guests' && req.method === 'GET') {
     const guests = loadGuests();
@@ -708,6 +801,7 @@ const server = http.createServer(async (req, res) => {
 
     // Auto-update Excel (.xlsx & .csv)
     saveGuestsAndExportExcel(guests);
+    if (message) saveWishEntry(replyName || guest.name, message, 'RSVP Form');
 
     const targetPhone = guest.phone || (body.phone ? cleanPhoneNumber(body.phone) : '');
     const tyMsg = getThankYouMessage(guest, attending, gentsVal, ladiesVal, message);

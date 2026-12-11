@@ -46,6 +46,32 @@
         <stop offset="70%" stop-color="#d896a2"/>
         <stop offset="100%" stop-color="#b76e79"/>
       </linearGradient>
+      <radialGradient id="cb-wash-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f4a6be" stop-opacity=".42"/>
+        <stop offset="60%" stop-color="#f9ccd9" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#f9ccd9" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-outer-grad" cx="50%" cy="82%" r="76%">
+        <stop offset="0%" stop-color="#d46c8e"/>
+        <stop offset="48%" stop-color="#ee9cb6"/>
+        <stop offset="86%" stop-color="#fad5e0"/>
+        <stop offset="100%" stop-color="#fff4f7"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-mid-grad" cx="50%" cy="85%" r="72%">
+        <stop offset="0%" stop-color="#ab3e62"/>
+        <stop offset="55%" stop-color="#dc7597"/>
+        <stop offset="100%" stop-color="#f7c4d3"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-inner-grad" cx="50%" cy="85%" r="70%">
+        <stop offset="0%" stop-color="#7f2141"/>
+        <stop offset="65%" stop-color="#b9486d"/>
+        <stop offset="100%" stop-color="#e58ca8"/>
+      </radialGradient>
+      <linearGradient id="cb-leaf-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#c3cf9f"/>
+        <stop offset="55%" stop-color="#96a875"/>
+        <stop offset="100%" stop-color="#748758"/>
+      </linearGradient>
     </defs>
   </svg>
 
@@ -164,6 +190,10 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               <span>GOOGLE CALENDAR</span>
             </a>
+            <button class="btn btn--gold btn--epass" id="btn-epass" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>SAVE MY INVITE CARD</span>
+            </button>
           </div>
         </div>
 
@@ -178,20 +208,36 @@
           </p>
         </div>
 
-        <!-- Live Countdown Timer -->
+        <!-- Live Flip-Digit Countdown Timer -->
         <div class="countdown" id="countdown">
           <p class="countdown__title">Counting down to the auspicious celebration</p>
           <div class="countdown__grid" data-reveal role="timer" aria-label="Countdown to wedding">
-            <div class="cd"><span class="cd__num" id="cd-days">00</span><span class="cd__lbl">Days</span></div>
-            <div class="cd"><span class="cd__num" id="cd-hours">00</span><span class="cd__lbl">Hours</span></div>
-            <div class="cd"><span class="cd__num" id="cd-mins">00</span><span class="cd__lbl">Minutes</span></div>
-            <div class="cd"><span class="cd__num" id="cd-secs">00</span><span class="cd__lbl">Seconds</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-days">00</span><span class="cd__lbl">Days</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-hours">00</span><span class="cd__lbl">Hours</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-mins">00</span><span class="cd__lbl">Minutes</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-secs">00</span><span class="cd__lbl">Seconds</span></div>
           </div>
         </div>
       </section>
 
-      <!-- Section: RSVP -->
+      <!-- Section: Live Dua & Wishes Wall + RSVP -->
       <section class="sec sec--rsvp" id="rsvp">
+        <div class="wishes-wall" id="wishes-wall" data-reveal aria-label="Warm Wishes and Duas from loved ones">
+          <div class="wishes-wall__head">
+            <p class="eyebrow">SHARED CELEBRATION</p>
+            <h2 class="wishes-wall__title">Warm Wishes &amp; Duas</h2>
+          </div>
+          <div class="wishes-marquee" id="wishes-marquee">
+            <div class="wishes-track" id="wishes-track"></div>
+          </div>
+          <form class="wish-quick-form" id="wish-quick-form">
+            <input type="text" id="wish-name-input" class="form-input wish-name-input" maxlength="60" required placeholder="Your Name / Family" aria-label="Your Name or Family Name">
+            <input type="text" id="wish-quick-input" class="form-input wish-quick-input" maxlength="160" required placeholder="Write a Dua or Warm Wish..." aria-label="Write a Dua or Warm Wish">
+            <button type="submit" class="btn btn--gold wish-quick-btn" id="wish-submit-btn">Post Dua</button>
+          </form>
+          <p class="wish-status" id="wish-status" hidden></p>
+        </div>
+
         <div class="panel panel--rsvp" data-frame>
           <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
 

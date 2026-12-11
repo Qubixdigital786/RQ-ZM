@@ -82,10 +82,13 @@ const WEDDING = {
   gateway: 'http://72.60.96.183:2886',
   instance: 'e602dbbd-ac7e-42db-81f5-0a18bd7cb75f',
   tab: 'Wedding RSVPs',
+  wishesTab: 'Warm Wishes',
   day: '2027-01-17',
   zone: 'Asia/Kolkata',
   event: 'Sunday, 17 January 2027 · Venue: SIYS Ground, Nanpura, Surat · Time: 7:30 PM'
 };
+
+const WISH_COLUMNS = ['Name / Family', 'Dua / Wish', 'Submitted At (IST)', 'Source'];
 
 const COLUMNS = [
   'Family name', 'WhatsApp number', 'Invited gents', 'Invited ladies', 'RSVP',
@@ -152,6 +155,77 @@ function checkHeaders_(tab) {
 
 function tab_() {
   return checkHeaders_(SpreadsheetApp.openById(WEDDING.book).getSheetByName(WEDDING.tab));
+}
+
+function wishesTab_() {
+  const book = SpreadsheetApp.openById(WEDDING.book);
+  let tab = book.getSheetByName(WEDDING.wishesTab);
+  if (!tab) tab = book.insertSheet(WEDDING.wishesTab);
+  if (!tab.getLastRow() || JSON.stringify(tab.getRange(1, 1, 1, WISH_COLUMNS.length).getValues()[0]) !== JSON.stringify(WISH_COLUMNS)) {
+    tab.getRange(1, 1, 1, WISH_COLUMNS.length).setValues([WISH_COLUMNS])
+      .setBackground('#512b48').setFontColor('#ffffff').setFontWeight('bold').setFontSize(11);
+    tab.setFrozenRows(1);
+    tab.setColumnWidth(1, 210);
+    tab.setColumnWidth(2, 420);
+    tab.setColumnWidth(3, 170);
+    tab.setColumnWidth(4, 120);
+  }
+  return tab;
+}
+
+function appendWishUnlocked_(rawName, rawWish, rawSource) {
+  const name = text_(String(rawName || 'Well Wisher'), 80, true);
+  const wish = text_(String(rawWish || ''), 500, true);
+  const source = text_(String(rawSource || 'Wish Wall'), 30, false) || 'Wish Wall';
+  const tab = wishesTab_();
+  const rows = tab.getLastRow() > 1 ? tab.getRange(2, 1, tab.getLastRow() - 1, 2).getValues() : [];
+  const key = (name + '|' + wish).toLowerCase();
+  const exists = rows.some(r => (String(r[0] || '').trim() + '|' + String(r[1] || '').trim()).toLowerCase() === key);
+  const createdAt = nowText_();
+  if (!exists) {
+    const cells = [name, wish, createdAt, source].map(v => typeof v === 'string' && /^[=+@'-]/.test(v) ? "'" + v : v);
+    tab.appendRow(cells);
+  }
+  return { name: name, text: wish, createdAt: createdAt, source: source };
+}
+
+function addWishRecord_(rawName, rawWish, rawSource) {
+  return withLock_(() => appendWishUnlocked_(rawName, rawWish, rawSource));
+}
+
+function readAllWishes_() {
+  const result = [];
+  const seen = {};
+  const book = SpreadsheetApp.openById(WEDDING.book);
+  const wTab = book.getSheetByName(WEDDING.wishesTab);
+  if (wTab && wTab.getLastRow() > 1) {
+    const wRows = wTab.getRange(2, 1, wTab.getLastRow() - 1, WISH_COLUMNS.length).getValues();
+    for (let i = wRows.length - 1; i >= 0; i--) {
+      const nm = String(wRows[i][0] || '').trim();
+      const tx = String(wRows[i][1] || '').trim();
+      if (!nm || !tx) continue;
+      const k = (nm + '|' + tx).toLowerCase();
+      if (!seen[k]) {
+        seen[k] = true;
+        result.push({ name: nm, text: tx, createdAt: String(wRows[i][2] || ''), source: String(wRows[i][3] || 'Wish Wall') });
+      }
+    }
+  }
+  const rTab = book.getSheetByName(WEDDING.tab);
+  if (rTab && rTab.getLastRow() > 1) {
+    const rRows = rTab.getRange(2, 1, rTab.getLastRow() - 1, COLUMNS.length).getValues();
+    for (let i = rRows.length - 1; i >= 0; i--) {
+      const tx = String(rRows[i][COL.note] || '').trim();
+      if (!tx) continue;
+      const nm = String(rRows[i][COL.reply] || rRows[i][COL.name] || 'Well Wisher').trim();
+      const k = (nm + '|' + tx).toLowerCase();
+      if (!seen[k]) {
+        seen[k] = true;
+        result.push({ name: nm, text: tx, createdAt: String(rRows[i][COL.updated] || ''), source: 'RSVP' });
+      }
+    }
+  }
+  return result.slice(0, 60);
 }
 
 function withLock_(work) {
@@ -834,6 +908,12 @@ function doPost(e) {
       return output(saveSchedule_(data));
     }
 
+    // Action 3f: Save Warm Wish / Dua directly into Warm Wishes sheet tab
+    if (data.action === 'add_wish') {
+      const wishItem = addWishRecord_(data.name, data.wish || data.text || data.message, data.source || 'Wish Wall');
+      return output({ success: true, saved: true, wishesTab: true, wish: wishItem });
+    }
+
     // Action 4: Save Guest RSVP (locked + fast indexed lookup + dedup)
     const name = text_(data.name, 100, true);
     const attending = data.attending === 'No' ? 'No' : 'Yes';
@@ -901,11 +981,13 @@ function doPost(e) {
             guestFound[COL.thanked] = 'Sent (' + nowText_() + ')';
           }
           writeRow_(sheet, targetRow, guestFound);
+          if (note) { try { appendWishUnlocked_(name, note, 'RSVP Form'); } catch (_) {} }
           return { success: true, saved: true, revision: guestFound[COL.revision], phone: guestFound[COL.phone], skipWhatsAppAck: true };
         }
 
         const thankMsg = thankYouText(name, attending === 'Yes', g, l);
         writeRow_(sheet, targetRow, guestFound);
+        if (note) { try { appendWishUnlocked_(name, note, 'RSVP Form'); } catch (_) {} }
 
         if (guestFound[COL.phone]) {
           const cache = CacheService.getScriptCache();
@@ -927,6 +1009,7 @@ function doPost(e) {
         const newPhone = data.phone ? phone_(data.phone) : '';
         const newRow = [name, newPhone, g, l, attending, name, g, l, note, nowText_(), 'Direct', 'Sent', '', newToken, 1, '[]', '', ''];
         sheet.appendRow(newRow);
+        if (note) { try { appendWishUnlocked_(name, note, 'RSVP Form'); } catch (_) {} }
 
         if (data.skipWhatsApp) {
           return { success: true, saved: true, revision: 1, phone: newPhone, skipWhatsAppAck: true };
@@ -1044,6 +1127,19 @@ function doGet(e) {
     stats.totalConfirmed = stats.confirmedGents + stats.confirmedLadies;
 
     return output({ guests, stats, scriptVersion: 2 });
+  }
+
+  // 2b. Get & Add Warm Wishes / Duas (unified single sheet tab)
+  if (p.action === 'get_wishes') {
+    return output({ wishesTab: true, wishes: readAllWishes_() });
+  }
+  if (p.action === 'add_wish') {
+    try {
+      const wishItem = addWishRecord_(p.name, p.wish || p.text || p.message, p.source || 'Wish Wall');
+      return output({ saved: true, wishesTab: true, wish: wishItem });
+    } catch (err) {
+      return output({ saved: false, error: err.message });
+    }
   }
 
   // 3. Read single guest for index.html RSVP
