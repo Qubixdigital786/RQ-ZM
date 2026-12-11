@@ -1,6 +1,18 @@
 {
   "version": 2,
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/api/download-excel",
+      "destination": "https://docs.google.com/spreadsheets/d/1YYw743wlpqMC51LZeq349Gia0wmdMmLfJLasjW9QPI8/export?format=xlsx",
+      "statusCode": 302
+    },
+    {
+      "source": "/api/download-csv",
+      "destination": "https://docs.google.com/spreadsheets/d/1YYw743wlpqMC51LZeq349Gia0wmdMmLfJLasjW9QPI8/export?format=csv",
+      "statusCode": 302
+    }
+  ],
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" }
   ]

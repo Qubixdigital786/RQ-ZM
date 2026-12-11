@@ -754,7 +754,7 @@ function initWishesWall() {
           body: JSON.stringify({ name, text, source: 'Wish Wall' })
         });
         const data = await resp.json().catch(() => ({}));
-        if (resp.ok && data.saved) return { ok: true, syncedToSheet: Boolean(data.syncedToSheet) };
+        if (resp.ok && data.saved) return { ok: true, syncedToSheet: Boolean(data.syncedToSheet || data.wishesTab) };
       } catch (_) {}
     }
 

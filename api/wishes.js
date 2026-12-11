@@ -67,7 +67,7 @@ module.exports = async function handler(req, res) {
       const resp = await fetch(saveUrl.toString(), { headers: { Accept: 'application/json' } });
       const data = await resp.json().catch(() => ({}));
       if (data && data.saved && data.wishesTab) {
-        return res.status(200).json({ saved: true, wishesTab: true, wish: data.wish || { name, text } });
+        return res.status(200).json({ saved: true, wishesTab: true, syncedToSheet: true, wish: data.wish || { name, text } });
       }
       return res.status(503).json({
         saved: false,
