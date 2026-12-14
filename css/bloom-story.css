@@ -42,7 +42,7 @@
 @keyframes painted-bloom{0%{opacity:0;transform:scale(.55) rotate(-9deg);filter:saturate(.65)}55%{opacity:.9}100%{opacity:1;transform:scale(1) rotate(0);filter:saturate(1)}}
 .bloom-stage::before{content:'';position:absolute;z-index:2;inset:9%;pointer-events:none;background:radial-gradient(circle at 22% 30%,#fff9 0 2px,transparent 4px),radial-gradient(circle at 75% 25%,#fff9 0 2px,transparent 5px),radial-gradient(circle at 65% 72%,#fff9 0 2px,transparent 5px);animation:soft-glimmer 5s ease-in-out infinite alternate}
 @keyframes soft-glimmer{from{opacity:.15;transform:scale(.98)}to{opacity:.8;transform:scale(1.02)}}
-.card-family{margin:2rem auto;color:#805365;font-size:clamp(18px,2vw,24px);line-height:1.55}.card-family p:first-child{font-style:italic;color:#a45670}.card-family p:last-child{font-size:1.15em;color:#994b64;margin-top:.7em}
+.card-family{margin:2rem auto;color:#805365;font-size:clamp(18px,2vw,24px);line-height:1.55}.card-family p:first-child{font-style:italic;color:#a45670}.card-family .card-family-hosts{font-size:1.15em;color:#994b64;margin-top:.7em}.card-family .card-family-invite{font-style:italic;color:#a45670;margin-top:.4em}
 .couple-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,5vw,65px);margin:2.5rem auto;max-width:650px}.couple-pair{position:relative;color:#67434c}.pair-name{display:block;font:italic 500 clamp(31px,4vw,52px)/1.15 var(--f-body);color:#a64c69}.pair-with{display:block;margin:.3em 0;font-style:italic;color:#8f7274}.couple-pair p{margin-top:1em;font-size:clamp(16px,1.5vw,19px);line-height:1.45}.couple-pairs.is-in .couple-pair{animation:petal-rise .9s cubic-bezier(.2,.8,.2,1) both}.couple-pairs.is-in .couple-pair:nth-child(2){animation-delay:.18s}.card-family.is-in,.evfacts.is-in,.hosts__cols.is-in{animation:petal-rise .8s ease-out both}@keyframes petal-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 .invitation-details .panel,.invitation-details .eventbox{position:relative;background:linear-gradient(155deg,#fffdfdee,#fff4f6e8)!important;box-shadow:0 16px 50px #a95e771a!important}.invitation-details .panel::after,.invitation-details .eventbox::after{content:'✿';display:block;margin:1.4rem auto 0;color:#c78295;font-size:22px;line-height:1}.invitation-details .btn{transition:background-color .2s,color .2s,transform .2s}.invitation-details .btn:hover{transform:translateY(-2px)}
 @media(max-width:600px){.couple-pairs{gap:12px}.pair-name{font-size:clamp(27px,7vw,38px)}.couple-pair p{font-size:15px}.card-family{font-size:18px}}
@@ -192,7 +192,7 @@
 .cal-shell{position:relative;height:225svh;max-width:780px;margin:clamp(20px,3.8vw,34px) auto 8px}
 .cal-stage{position:sticky;top:clamp(8px,2vh,20px);min-height:min(94svh,690px);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(20px,3.6vw,34px) 16px clamp(34px,5vw,48px);background:radial-gradient(circle at 50% 42%,rgba(84,16,36,.16),rgba(12,2,5,.78)),url('../assets/silk_burgundy_opt.webp') center/cover no-repeat;box-shadow:0 24px 64px rgba(58,13,29,.26),inset 0 0 0 1px rgba(244,208,218,.22)}
 .cal-heading{margin:0 0 4px;font-family:var(--f-script);font-size:clamp(2.25rem,5.4vw,3.1rem);font-weight:400;color:#fff7f5;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.45)}
-.cal-sub{margin:0 0 18px;font-family:var(--f-body);font-style:italic;font-size:.98rem;color:rgba(246,224,230,.88);text-align:center}
+.cal-sub{margin:2px 0 18px;font-family:var(--f-lisan);font-style:normal;font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.6;color:#fff7f5;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.45)}
 .cal-book{position:relative;width:min(334px,82vw);padding:0 8px 8px;border-radius:8px;border:1px solid rgba(255,224,232,.28);background:linear-gradient(180deg,rgba(26,4,10,.94),rgba(44,8,19,.98));box-shadow:0 28px 58px rgba(0,0,0,.55)}
 .cal-pearl-strand{position:absolute;left:-32px;bottom:-24px;width:clamp(76px,18vw,94px);height:auto;z-index:4;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.58))}
 .cal-binder{padding:10px 0;border-bottom:1px solid rgba(255,224,232,.18);text-align:center;font-family:var(--f-display);font-size:.74rem;letter-spacing:.32em;color:#f6dde4}
@@ -210,6 +210,13 @@
 .cal-day--target{color:#66132d;font-weight:700;z-index:1}
 .cal-heart-svg{position:absolute;left:50%;top:50%;width:42px;height:40px;transform:translate(-50%,-48%);pointer-events:none;overflow:visible}
 .cal-heart-path{fill:none;stroke:#a11d3f;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:140;stroke-dashoffset:calc(140 * (1 - var(--heart-p,0)))}
+.cal-details{margin:18px auto 0;max-width:600px;text-align:center;color:#fff7f5}
+.cal-gregorian{font-family:var(--f-display);font-size:clamp(.98rem,2.2vw,1.2rem);letter-spacing:.12em;text-transform:uppercase;color:#f6dde4}
+.cal-venue{margin-top:8px;font-family:var(--f-body);font-size:clamp(.95rem,1.8vw,1.08rem);line-height:1.55;color:rgba(246,224,230,.92)}
+.cal-actions{margin-top:16px;max-width:560px}
+.cal-stage .btn--line{color:#fff4f6;border-color:rgba(246,224,230,.42);background:rgba(28,5,12,.38)}
+.cal-stage .btn--line:hover{background:rgba(246,224,230,.15);border-color:rgba(255,235,240,.72)}
+.cal-stage .btn--gold{background:#9e4b64;border:1px solid rgba(255,224,232,.35);color:#fff}
 
 @media(max-width:600px){
  .card-bloom{width:clamp(168px,49%,205px)}

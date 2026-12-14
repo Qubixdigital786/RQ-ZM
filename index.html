@@ -82,7 +82,7 @@
     <p class="intro-eyebrow">A CELEBRATION OF LOVE</p>
     <h1>Wedding Invitation</h1>
     <div class="intro-rule" aria-hidden="true"><span>✧</span></div>
-    <p class="intro-dedication">With joy, we invite</p>
+    <p class="intro-dedication">With joy we invite to celebrate the wedding of our beloved daughters</p>
     <p class="intro-guest" id="story-guest-name" dir="auto">Our Honoured Guest</p>
     <div class="intro-logos"><img src="logos%20(1).png" alt="Dr. Rabab and Quaidjohar"><img src="logos%20(2).png" alt="Zainab and Mustafa"></div>
     <a class="intro-next" href="#invitation-details">Explore the invitation <span aria-hidden="true">↓</span></a>
@@ -165,7 +165,7 @@
 
           <div class="divider" aria-hidden="true" data-reveal><span></span><i><span class="flower-mark" aria-hidden="true">✿</span></i><span></span></div>
 
-          <div class="card-family" data-reveal><p>With heavenly blessings of:</p><p>Late Fatemaben &amp; Kadarbhai Rangwala<br>Late Rukaiyaben &amp; Shk. Zoebbhai Janodwala<br>Late Rashidaben &amp; Khozembhai Rangwala</p><p>Mrs. Arwaben &amp; Mulla Mukarrambhai Rangwala</p></div><div class="couple-pairs" data-reveal dir="ltr"><div class="couple-pair"><span class="pair-name">Dr. Rabab</span><span class="pair-with">with</span><span class="pair-name">Quaidjohar</span><p>(S/o. Mrs. Fatemaben &amp;<br> Mr. Abbasbhai Vora)</p></div><div class="couple-pair"><span class="pair-name">Zainab</span><span class="pair-with">with</span><span class="pair-name">Mustafa</span><p>(S/o. Mrs. Mubassaraben &amp;<br> Mr. Murtazabhai Lokhandwala)</p></div></div>
+          <div class="card-family" data-reveal><p>With heavenly blessings of:</p><p>Late Fatemaben &amp; Kadarbhai Rangwala<br>Late Rukaiyaben &amp; Shk. Zoebbhai Janodwala<br>Late Rashidaben &amp; Khozembhai Rangwala</p><p class="card-family-hosts">Mrs. Arwaben &amp; Mulla Mukarrambhai Rangwala</p><p class="card-family-invite">invite you for the wedding ceremony of our daughters :-</p></div><div class="couple-pairs" data-reveal dir="ltr"><div class="couple-pair"><span class="pair-name">Dr. Rabab</span><span class="pair-with">with</span><span class="pair-name">Quaidjohar</span><p>Son of<br>Mrs. Fatema Ben &amp;<br>Mr. Abbas Bhai Vora</p></div><div class="couple-pair"><span class="pair-name">Zainab</span><span class="pair-with">with</span><span class="pair-name">Mustafa</span><p>Son of<br>Mrs. Mubassara Ben &amp;<br>Mr. Murtaza Bhai Lokhandwala</p></div></div>
 
           <!-- Nikah Blessings Scrollframe -->
           <div class="scrollframe" id="blessing">
@@ -185,40 +185,49 @@
 
       <!-- Section: Event Schedule & Venue -->
       <section class="sec sec--event" id="event">
-        <div class="eventbox" data-frame>
-          <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
+        <!-- Animated 3-Month Save the Date Calendar (cuts Nov -> Dec -> stops on Jan 17 with drawn heart) -->
+        <div class="cal-shell" id="cal-shell">
+          <div class="cal-stage">
+            <h2 class="cal-heading">Save the date</h2>
+            <p class="cal-sub lisan-font" dir="rtl">يوم الأحد ١٠ شعبان الكريم ١٤٤٨ هـ</p>
 
-          <p class="eyebrow">SAVE THE DATE</p>
+            <div class="cal-book" id="cal-book" role="img" aria-label="Animated calendar cutting through November and December 2026, stopping on January 17, 2027 with a drawn heart">
+              <img class="cal-pearl-strand" src="assets/pearl_strand.webp" width="420" height="418" alt="" aria-hidden="true">
+              <div class="cal-binder"><span>RQ &nbsp;&amp;&nbsp; ZM</span></div>
+              <div class="cal-pages">
+                <div class="cal-sheet cal-sheet--jan" data-cal-year="2027" data-cal-month="1" data-cal-target="17"></div>
+                <div class="cal-sheet cal-sheet--dec" data-cal-year="2026" data-cal-month="12"></div>
+                <div class="cal-sheet cal-sheet--nov" data-cal-year="2026" data-cal-month="11"></div>
+              </div>
+            </div>
 
-          <div class="evfacts" data-reveal dir="rtl">
-            <div class="ev ev--date lisan-font">
-              يوم الأحد ١٠ شعبان الكريم ١٤٤٨ هـ
+            <div class="cal-details" data-reveal>
+              <div class="cal-gregorian" dir="ltr">
+                Sunday, 17<sup>th</sup> January 2027
+              </div>
+              <div class="cal-venue" dir="ltr">
+                Venue — SIYS Ground, Opp. T &amp; TV School, Nanpura, Surat<br>Time — 7:30 PM
+              </div>
             </div>
-            <div class="ev ev--gregorian" dir="ltr">
-              Sunday, 17<sup>th</sup> January 2027
-            </div>
-            <div class="ev ev--venue" dir="ltr">
-              <span class="venue-title">Venue — SIYS Ground, Opp. T &amp; TV School, Nanpura, Surat<br>Time — 7:30 PM</span>
-            </div>
-          </div>
 
-          <div class="eventbox__actions">
-            <a class="btn btn--line" id="btn-directions" href="https://www.google.com/maps/search/?api=1&query=SIYS+Ground+Opp+T+and+TV+School+Nanpura+Surat" target="_blank" rel="noopener noreferrer">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>DIRECTIONS</span>
-            </a>
-            <button class="btn btn--line" id="btn-ics" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span>ADD TO CALENDAR</span>
-            </button>
-            <a class="btn btn--line" id="btn-gcal" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Wedding+Celebration+of+Rabab+and+Quaidjohar+%26+Zainab+and+Mustafa&amp;dates=20270117T140000Z/20270117T174500Z&amp;location=SIYS+Ground%2C+Opp.+T+%26+TV+School%2C+Nanpura%2C+Surat" target="_blank" rel="noopener noreferrer">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              <span>GOOGLE CALENDAR</span>
-            </a>
-            <button class="btn btn--gold btn--epass" id="btn-epass" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>SAVE MY INVITE CARD</span>
-            </button>
+            <div class="eventbox__actions cal-actions">
+              <a class="btn btn--line" id="btn-directions" href="https://www.google.com/maps/search/?api=1&query=SIYS+Ground+Opp+T+and+TV+School+Nanpura+Surat" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>DIRECTIONS</span>
+              </a>
+              <button class="btn btn--line" id="btn-ics" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>ADD TO CALENDAR</span>
+              </button>
+              <a class="btn btn--line" id="btn-gcal" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Wedding+Celebration+of+Rabab+and+Quaidjohar+%26+Zainab+and+Mustafa&amp;dates=20270117T140000Z/20270117T174500Z&amp;location=SIYS+Ground%2C+Opp.+T+%26+TV+School%2C+Nanpura%2C+Surat" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span>GOOGLE CALENDAR</span>
+              </a>
+              <button class="btn btn--gold btn--epass" id="btn-epass" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>SAVE MY INVITE CARD</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -231,24 +240,6 @@
           <p class="guest-salutation-sub lisan-font">
             مع الأكرام خوشي نا جمن نو اذن پيش كريے چھے
           </p>
-        </div>
-
-        <!-- Animated 3-Month Save the Date Calendar (cuts Nov -> Dec -> stops on Jan 17 with drawn heart) -->
-        <div class="cal-shell" id="cal-shell">
-          <div class="cal-stage">
-            <h2 class="cal-heading">Save the date</h2>
-            <p class="cal-sub">Turn the pages to our day</p>
-
-            <div class="cal-book" id="cal-book" role="img" aria-label="Animated calendar cutting through November and December 2026, stopping on January 17, 2027 with a drawn heart">
-              <img class="cal-pearl-strand" src="assets/pearl_strand.webp" width="420" height="418" alt="" aria-hidden="true">
-              <div class="cal-binder"><span>RQ &nbsp;&amp;&nbsp; ZM</span></div>
-              <div class="cal-pages">
-                <div class="cal-sheet cal-sheet--jan" data-cal-year="2027" data-cal-month="1" data-cal-target="17"></div>
-                <div class="cal-sheet cal-sheet--dec" data-cal-year="2026" data-cal-month="12"></div>
-                <div class="cal-sheet cal-sheet--nov" data-cal-year="2026" data-cal-month="11"></div>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- Live Flip-Digit Countdown Timer -->
