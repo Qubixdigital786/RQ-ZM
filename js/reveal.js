@@ -179,6 +179,8 @@
           envP = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.6)));
         }
         envShell.style.setProperty('--env-p', envP.toFixed(3));
+        if (envP >= 0.35) envShell.classList.add('is-couples-visible');
+        else if (envP < 0.08) envShell.classList.remove('is-couples-visible');
       }
 
       if (calShell && calStage) {
