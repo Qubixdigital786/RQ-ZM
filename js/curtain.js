@@ -43,6 +43,7 @@
   reveal.inert = true;
 
   let isOpen = false;
+  let userPaused = false;
 
   function updateMusic() {
     const playing = !audio.paused;
@@ -52,6 +53,29 @@
     if (label) label.textContent = playing ? 'Pause music' : 'Play music';
   }
 
+  function startMusic() {
+    if (userPaused || !audio.paused) return;
+    audio.play().then(() => {
+      detachUnlockListeners();
+      updateMusic();
+    }).catch(updateMusic);
+  }
+
+  function onFirstGesture(e) {
+    if (e && e.target && toggle.contains(e.target)) return;
+    startMusic();
+  }
+
+  function detachUnlockListeners() {
+    document.removeEventListener('pointerdown', onFirstGesture, true);
+    document.removeEventListener('touchend', onFirstGesture, true);
+    document.removeEventListener('keydown', onFirstGesture, true);
+  }
+
+  document.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('touchend', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+
   function setCurtain(open) {
     if (open === isOpen) return;
     isOpen = open;
@@ -59,6 +83,7 @@
     reveal.inert = !open;
     button.hidden = open;
     toggle.hidden = !open;
+    if (open) startMusic();
   }
 
   function syncScroll() {
@@ -68,7 +93,8 @@
   }
 
   button.addEventListener('click', () => {
-    audio.play().then(updateMusic).catch(updateMusic);
+    userPaused = false;
+    startMusic();
     // Step into the sticky plateau without visually shifting the stage so scrolling back to top closes again.
     const runway = Math.max(0, shell.offsetHeight - intro.offsetHeight);
     if (window.scrollY <= 12 && runway > 20) {
@@ -87,11 +113,19 @@
   });
 
   toggle.addEventListener('click', () => {
-    if (audio.paused) audio.play().then(updateMusic).catch(updateMusic);
-    else { audio.pause(); updateMusic(); }
+    if (audio.paused) {
+      userPaused = false;
+      startMusic();
+    } else {
+      userPaused = true;
+      detachUnlockListeners();
+      audio.pause();
+      updateMusic();
+    }
   });
 
   audio.addEventListener('play', updateMusic);
   audio.addEventListener('pause', updateMusic);
   syncScroll();
+  startMusic();
 })();
