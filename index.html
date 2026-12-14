@@ -14,12 +14,13 @@
   <meta property="og:description" content="Sunday, 17 January 2027 · 7:30 PM · SIYS Ground, Nanpura, Surat">
   <meta property="og:image" content="logos%20(2).png">
 
-  <!-- Preload Critical Story Assets -->
+  <!-- Preload Critical Fonts -->
+  <link rel="preload" href="fonts/Kanz-al-Marjaan-Regular.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Google Fonts for English Display & Arabic Fallback -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Noto+Naskh+Arabic:wght@400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Noto+Naskh+Arabic:wght@400..700&display=swap">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/bloom-story.css">
@@ -165,7 +166,7 @@
 
           <div class="divider" aria-hidden="true" data-reveal><span></span><i><span class="flower-mark" aria-hidden="true">✿</span></i><span></span></div>
 
-          <div class="card-family" data-reveal><p>With heavenly blessings of:</p><p>Late Fatemaben &amp; Kadarbhai Rangwala<br>Late Rukaiyaben &amp; Shk. Zoebbhai Janodwala<br>Late Rashidaben &amp; Khozembhai Rangwala</p><p class="card-family-hosts">Mrs. Arwaben &amp; Mulla Mukarrambhai Rangwala</p><p class="card-family-invite">invite you for the wedding ceremony of our daughters :-</p></div><div class="couple-pairs" data-reveal dir="ltr"><div class="couple-pair"><span class="pair-name">Dr. Rabab</span><span class="pair-with">with</span><span class="pair-name">Quaidjohar</span><p>Son of<br>Mrs. Fatema Ben &amp;<br>Mr. Abbas Bhai Vora</p></div><div class="couple-pair"><span class="pair-name">Zainab</span><span class="pair-with">with</span><span class="pair-name">Mustafa</span><p>Son of<br>Mrs. Mubassara Ben &amp;<br>Mr. Murtaza Bhai Lokhandwala</p></div></div>
+          <div class="card-family" data-reveal><p>With heavenly blessings of:</p><p>Late Fatemaben &amp; Kadarbhai Rangwala<br>Late Rukaiyaben &amp; Shk. Zoebbhai Janodwala<br>Late Rashidaben &amp; Khozembhai Rangwala</p><p class="card-family-hosts">Mrs. Arwaben &amp; Mulla Mukarrambhai Rangwala</p><p class="card-family-invite">Invite You For The Wedding Ceremony Of Our Daughters :-</p></div><div class="couple-pairs" data-reveal dir="ltr"><div class="couple-pair"><span class="pair-name">Dr. Rabab</span><span class="pair-with">with</span><span class="pair-name">Quaidjohar</span><p>Son of<br>Mrs. Fatema Ben &amp;<br>Mr. Abbas Bhai Vora</p></div><div class="couple-pair"><span class="pair-name">Zainab</span><span class="pair-with">with</span><span class="pair-name">Mustafa</span><p>Son of<br>Mrs. Mubassara Ben &amp;<br>Mr. Murtaza Bhai Lokhandwala</p></div></div>
 
           <!-- Nikah Blessings Scrollframe -->
           <div class="scrollframe" id="blessing">
@@ -254,24 +255,8 @@
         </div>
       </section>
 
-      <!-- Section: Live Dua & Wishes Wall + RSVP -->
+      <!-- Section: RSVP -->
       <section class="sec sec--rsvp" id="rsvp">
-        <div class="wishes-wall" id="wishes-wall" data-reveal aria-label="Warm Wishes and Duas from loved ones">
-          <div class="wishes-wall__head">
-            <p class="eyebrow">SHARED CELEBRATION</p>
-            <h2 class="wishes-wall__title">Warm Wishes &amp; Duas</h2>
-          </div>
-          <div class="wishes-marquee" id="wishes-marquee">
-            <div class="wishes-track" id="wishes-track"></div>
-          </div>
-          <form class="wish-quick-form" id="wish-quick-form">
-            <input type="text" id="wish-name-input" class="form-input wish-name-input" maxlength="60" required placeholder="Your Name / Family" aria-label="Your Name or Family Name">
-            <input type="text" id="wish-quick-input" class="form-input wish-quick-input" maxlength="160" required placeholder="Write a Dua or Warm Wish..." aria-label="Write a Dua or Warm Wish">
-            <button type="submit" class="btn btn--gold wish-quick-btn" id="wish-submit-btn">Post Dua</button>
-          </form>
-          <p class="wish-status" id="wish-status" hidden></p>
-        </div>
-
         <div class="panel panel--rsvp" data-frame>
           <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
 

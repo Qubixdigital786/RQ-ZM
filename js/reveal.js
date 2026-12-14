@@ -264,7 +264,7 @@
           io.unobserve(e.target);
         }
       });
-    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+    }, { rootMargin: '0px 0px 140px 0px', threshold: 0.01 });
 
     targets.forEach((t) => io.observe(t));
   }

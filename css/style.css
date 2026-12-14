@@ -728,16 +728,16 @@ a { color: inherit; text-decoration: none; }
 /* Invite lettering enters as whole lines, preserving Arabic joins and diacritics. */
 @media (prefers-reduced-motion: no-preference) {
   .story-motion [data-reveal].is-in > :not(svg,.name-flourish) {
-    animation: invitation-ink .85s var(--ease-out) backwards;
+    animation: invitation-ink .38s var(--ease-out) backwards;
   }
-  [data-reveal] > :nth-child(2) { --ink-delay: .10s; }
-  [data-reveal] > :nth-child(3) { --ink-delay: .22s; }
-  [data-reveal] > :nth-child(4) { --ink-delay: .32s; }
+  [data-reveal] > :nth-child(2) { --ink-delay: .04s; }
+  [data-reveal] > :nth-child(3) { --ink-delay: .08s; }
+  [data-reveal] > :nth-child(4) { --ink-delay: .12s; }
   .story-motion [data-reveal].is-in > :not(svg) { animation-delay: var(--ink-delay, 0s); }
   .couple-calligraphy-grid > .person:first-child { --ink-x: -22px; }
   .couple-calligraphy-grid > .couple-knot + .person { --ink-x: 22px; }
   .couple-calligraphy-grid.is-in .person-en {
-    animation: invitation-ink .7s var(--ease-out) .34s backwards;
+    animation: invitation-ink .36s var(--ease-out) .14s backwards;
   }
   .divider.is-in span:first-child { transform-origin: left; animation: rule-extend .85s var(--ease-out) both; }
   .divider.is-in span:last-child { transform-origin: right; animation: rule-extend .85s var(--ease-out) both; }
