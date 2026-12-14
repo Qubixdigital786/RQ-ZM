@@ -92,6 +92,7 @@ function getSheetWebAppUrl() {
 // --- 2. Personalize Page ---
 function personalize() {
   const storyGuest = document.getElementById('story-guest-name');
+  const envGuest = document.getElementById('env-guest-name');
   const cardGents = document.getElementById('card-gents-count');
   const cardLadies = document.getElementById('card-ladies-count');
   const rsvpName = document.getElementById('rsvp-name');
@@ -100,6 +101,7 @@ function personalize() {
   const rsvpLadies = document.getElementById('rsvp-ladies');
 
   if (storyGuest) storyGuest.textContent = params.to;
+  if (envGuest) envGuest.textContent = params.isPersonalized ? params.to : 'family & friends';
   if (cardGents) cardGents.textContent = params.gents;
   if (cardLadies) cardLadies.textContent = params.ladies;
 

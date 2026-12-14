@@ -164,6 +164,40 @@
       applyFrameProgress(f, reduced ? 1 : Math.max(0, f.progress));
     }
 
+    const envShell = document.getElementById('envelope-stage');
+    const envStage = envShell ? envShell.querySelector('.env-stage') : null;
+    const calShell = document.getElementById('cal-shell');
+    const calStage = calShell ? calShell.querySelector('.cal-stage') : null;
+
+    function updateStoryScrollProgress(vh) {
+      if (envShell && envStage) {
+        let envP = 1;
+        if (!reduced) {
+          const rect = envShell.getBoundingClientRect();
+          const maxScroll = Math.max(140, envShell.offsetHeight - envStage.offsetHeight);
+          const start = vh * 0.25;
+          envP = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.6)));
+        }
+        envShell.style.setProperty('--env-p', envP.toFixed(3));
+      }
+
+      if (calShell && calStage) {
+        let p = 1;
+        if (!reduced) {
+          const rect = calShell.getBoundingClientRect();
+          const maxScroll = Math.max(180, calShell.offsetHeight - calStage.offsetHeight);
+          const start = vh * 0.18;
+          p = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.5)));
+        }
+        const novP = Math.max(0, Math.min(1, (p - 0.10) / 0.30));
+        const decP = Math.max(0, Math.min(1, (p - 0.42) / 0.30));
+        const heartP = Math.max(0, Math.min(1, (p - 0.74) / 0.22));
+        calShell.style.setProperty('--nov-p', novP.toFixed(3));
+        calShell.style.setProperty('--dec-p', decP.toFixed(3));
+        calShell.style.setProperty('--heart-p', heartP.toFixed(3));
+      }
+    }
+
     function updateFramesOnScroll() {
       const vh = window.innerHeight || 800;
       const startY = vh * 0.92;
@@ -180,6 +214,7 @@
           applyFrameProgress(f, clamped);
         }
       });
+      updateStoryScrollProgress(vh);
     }
 
     let frameRaf = 0;
@@ -196,6 +231,7 @@
 
     if (!reduced) {
       window.addEventListener('scroll', scheduleFrameUpdate, { passive: true });
+      window.addEventListener('resize', scheduleFrameUpdate, { passive: true });
     }
 
     if ('ResizeObserver' in window) {
@@ -257,7 +293,63 @@
     details.prepend(field);
   }
 
+  function buildCalendarSheets() {
+    const sheets = document.querySelectorAll('.cal-sheet[data-cal-year][data-cal-month]');
+    if (!sheets.length) return;
+    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    sheets.forEach((sheet) => {
+      const year = parseInt(sheet.dataset.calYear, 10);
+      const month = parseInt(sheet.dataset.calMonth, 10);
+      const targetDay = parseInt(sheet.dataset.calTarget || '0', 10);
+      if (!year || !month) return;
+
+      const first = new Date(year, month - 1, 1);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const leadBlanks = (first.getDay() + 6) % 7;
+
+      const title = document.createElement('h3');
+      title.className = 'cal-month';
+      title.textContent = first.toLocaleString('en-US', { month: 'long' });
+
+      const yr = document.createElement('p');
+      yr.className = 'cal-year';
+      yr.textContent = String(year);
+
+      const grid = document.createElement('div');
+      grid.className = 'cal-grid';
+
+      weekdays.forEach((wd) => {
+        const w = document.createElement('span');
+        w.className = 'cal-wd';
+        w.textContent = wd;
+        grid.appendChild(w);
+      });
+
+      for (let b = 0; b < leadBlanks; b++) {
+        grid.appendChild(document.createElement('span'));
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const col = (leadBlanks + d - 1) % 7;
+        const cell = document.createElement('span');
+        cell.className = 'cal-day';
+        if (col >= 5) cell.classList.add('cal-day--weekend');
+        if (d === targetDay) {
+          cell.classList.add('cal-day--target');
+          cell.innerHTML = `${d}<svg class="cal-heart-svg" viewBox="0 0 44 40" aria-hidden="true" focusable="false"><path class="cal-heart-path" pathLength="140" d="M22 10 C17 3 6 4 5 13 C4 22 14 31 23 36 C33 30 41 21 39 11 C38 4 27 3 22 10 C20 13 19 15 18 16"/></svg>`;
+        } else {
+          cell.textContent = String(d);
+        }
+        grid.appendChild(cell);
+      }
+
+      sheet.replaceChildren(title, yr, grid);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    buildCalendarSheets();
     setupFrames();
     setupPetals();
   });

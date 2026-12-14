@@ -125,8 +125,9 @@
  .story-line{bottom:5%;font-size:clamp(20px,5vw,27px)}
  .invitation-details .sec{padding:32px 12px}
  .invitation-details .panel,.invitation-details .eventbox{padding:30px 18px!important}
- .couple-pairs{grid-template-columns:1fr;gap:22px;margin:1.5rem auto}
- .couple-pair p{overflow-wrap:normal;font-size:15.5px;line-height:1.55}
+ .couple-pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1.5rem auto}
+ .couple-pair .pair-name{font-size:clamp(22px,6.2vw,34px)}
+ .couple-pair p{overflow-wrap:normal;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
  .invitation-details .countdown__grid{gap:8px}
  .invitation-details .cd{flex:1 1 0;width:auto;max-width:78px;min-width:0;padding:10px 4px}
  .invitation-details .cd__num{font-size:22px}
@@ -171,6 +172,45 @@
 .wish-status{margin:10px auto 0;font-size:14px;color:var(--plum);font-weight:600}
 @keyframes wishes-scroll{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
 
+/* Open Scalloped Lace Envelope Reveal (Dark Burgundy Silk Editorial Stage) */
+.env-shell{position:relative;height:142svh;width:calc(100% - var(--pad) * 2);max-width:780px;margin:clamp(10px,2vw,18px) auto clamp(24px,4vw,38px)}
+.env-stage{position:sticky;top:clamp(8px,2vh,20px);height:min(94svh,680px);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:clamp(14px,3vw,24px);background:radial-gradient(circle at 50% 42%,rgba(92,18,40,.14),rgba(14,2,6,.74)),url('../assets/silk_burgundy_opt.webp') center/cover no-repeat;box-shadow:0 24px 64px rgba(58,13,29,.26),inset 0 0 0 1px rgba(244,208,218,.22)}
+.env-scene{position:relative;width:min(346px,82vw);aspect-ratio:346/540;margin:0 auto}
+.env-lace-layer{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 16px 24px rgba(10,2,4,.58))}
+.env-lace-layer--back{z-index:1}
+.env-lace-layer--front{z-index:3}
+.env-letter-mask{position:absolute;left:13.5%;right:13.5%;top:0;bottom:6.2%;overflow:hidden;z-index:2}
+.env-letter{position:relative;width:100%;min-height:86%;padding:clamp(16px,2.8vw,22px) clamp(14px,3vw,20px) 168px;background:linear-gradient(180deg,#fffdf9 0%,#faf0eb 100%);box-shadow:0 14px 34px rgba(0,0,0,.42);text-align:center;transform:translate3d(0,calc((1 - var(--env-p,0)) * 76%),0);will-change:transform}
+.env-letter::after{content:"";position:absolute;inset:8px;border:1px solid rgba(154,102,114,.3);pointer-events:none}
+.env-pearl-pin{position:absolute;top:6px;left:8px;width:28px;height:auto;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(45,10,20,.38))}
+.env-letter__salutation{margin:2px 0 8px;font-family:var(--f-script);font-size:clamp(1.56rem,4vw,1.98rem);font-weight:400;line-height:1.1;color:#741b35}
+.env-letter__body{margin:0 0 8px;font-family:var(--f-body);font-size:clamp(.82rem,1.95vw,.91rem);line-height:1.48;color:#4a2531}
+.env-letter__sign{margin:0;font-family:var(--f-script);font-size:clamp(1.14rem,2.8vw,1.34rem);line-height:1.24;color:#741b35}
+.env-hint{margin:2px 0 0;font-family:var(--f-body);font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,235,238,.74);opacity:calc(1 - min(1,var(--env-p,0) * 2.8));transition:opacity .2s linear}
+
+/* Animated 3-Month Cut & Drop Save-the-Date Calendar */
+.cal-shell{position:relative;height:225svh;max-width:780px;margin:clamp(20px,3.8vw,34px) auto 8px}
+.cal-stage{position:sticky;top:clamp(8px,2vh,20px);min-height:min(94svh,690px);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(20px,3.6vw,34px) 16px clamp(34px,5vw,48px);background:radial-gradient(circle at 50% 42%,rgba(84,16,36,.16),rgba(12,2,5,.78)),url('../assets/silk_burgundy_opt.webp') center/cover no-repeat;box-shadow:0 24px 64px rgba(58,13,29,.26),inset 0 0 0 1px rgba(244,208,218,.22)}
+.cal-heading{margin:0 0 4px;font-family:var(--f-script);font-size:clamp(2.25rem,5.4vw,3.1rem);font-weight:400;color:#fff7f5;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.cal-sub{margin:0 0 18px;font-family:var(--f-body);font-style:italic;font-size:.98rem;color:rgba(246,224,230,.88);text-align:center}
+.cal-book{position:relative;width:min(334px,82vw);padding:0 8px 8px;border-radius:8px;border:1px solid rgba(255,224,232,.28);background:linear-gradient(180deg,rgba(26,4,10,.94),rgba(44,8,19,.98));box-shadow:0 28px 58px rgba(0,0,0,.55)}
+.cal-pearl-strand{position:absolute;left:-32px;bottom:-24px;width:clamp(76px,18vw,94px);height:auto;z-index:4;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.58))}
+.cal-binder{padding:10px 0;border-bottom:1px solid rgba(255,224,232,.18);text-align:center;font-family:var(--f-display);font-size:.74rem;letter-spacing:.32em;color:#f6dde4}
+.cal-pages{position:relative;border-radius:0 0 4px 4px;background:#fbf4ef}
+.cal-sheet{padding:18px 16px 26px;border-top:1px dashed rgba(128,62,82,.22);border-radius:0 0 4px 4px;background:linear-gradient(180deg,#efe1da 0%,#fcf6f2 9%,#faf1eb 100%);box-shadow:inset 0 12px 16px -14px rgba(40,8,16,.44),0 12px 24px rgba(0,0,0,.28);transform-origin:top center;will-change:transform,opacity}
+.cal-sheet--jan{position:relative;z-index:1}
+.cal-sheet--dec{position:absolute;inset:0;z-index:2;transform:translate3d(calc(var(--dec-p,0) * -32px),calc(max(0,var(--dec-p,0) - .12) * 112%),0) rotateZ(calc(var(--dec-p,0) * -8deg));opacity:calc(1 - min(1,max(0,(var(--dec-p,0) - .58) * 2.4)))}
+.cal-sheet--nov{position:absolute;inset:0;z-index:3;transform:translate3d(calc(var(--nov-p,0) * 34px),calc(max(0,var(--nov-p,0) - .12) * 112%),0) rotateZ(calc(var(--nov-p,0) * 9deg));opacity:calc(1 - min(1,max(0,(var(--nov-p,0) - .58) * 2.4)))}
+.cal-month{margin:0;font-family:var(--f-body);font-size:clamp(1.85rem,4.5vw,2.3rem);font-weight:600;line-height:1.1;text-align:center;color:#541529}
+.cal-year{margin:4px 0 14px;font-family:var(--f-display);font-size:.72rem;letter-spacing:.34em;text-align:center;color:#8c3b54}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(6,30px);gap:4px 2px;text-align:center}
+.cal-wd{font-family:var(--f-display);font-size:.65rem;letter-spacing:.1em;color:#b28794;padding-bottom:6px}
+.cal-day{position:relative;display:grid;place-items:center;height:30px;font-family:var(--f-body);font-size:1.04rem;font-weight:500;color:#4a2934}
+.cal-day--weekend{color:#9d3d59}
+.cal-day--target{color:#66132d;font-weight:700;z-index:1}
+.cal-heart-svg{position:absolute;left:50%;top:50%;width:42px;height:40px;transform:translate(-50%,-48%);pointer-events:none;overflow:visible}
+.cal-heart-path{fill:none;stroke:#a11d3f;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:140;stroke-dashoffset:calc(140 * (1 - var(--heart-p,0)))}
+
 @media(max-width:600px){
  .card-bloom{width:clamp(168px,49%,205px)}
  .card-bloom--tl{top:-16px;left:-10px}
@@ -178,6 +218,14 @@
  .wish-chip{width:236px;padding:11px 14px}
  .wish-quick-form{flex-direction:column;max-width:340px}
  .wish-name-input,.wish-quick-input,.wish-quick-btn{width:100%;flex:none}
+ .env-shell{height:136svh;width:100%;border-radius:0}
+ .env-stage{border-radius:16px;height:min(92svh,640px)}
+ .env-scene{width:min(308px,84vw);aspect-ratio:346/535}
+ .env-letter{padding:16px 12px 152px}
+ .cal-shell{height:205svh}
+ .cal-stage{border-radius:16px;min-height:min(92svh,640px)}
+ .cal-book{width:min(298px,82vw)}
+ .cal-pearl-strand{left:-22px;bottom:-20px;width:72px}
 }
 @media(prefers-reduced-motion:reduce){
  .invitation-details .frame__path,.invitation-details .panel::before,.invitation-details .eventbox::before,.cb-wash,.cb-stem,.cb-leaf,.cb-ring,.cb-core,.cb-bud{transition:none;animation:none}
@@ -187,4 +235,9 @@
  .cb-leaf,.cb-ring,.cb-core,.cb-bud{opacity:1;transform:none}
  .wishes-track{animation:none;flex-wrap:wrap;justify-content:center;width:100%}
  .wish-chip--clone{display:none}
+ .env-shell,.cal-shell{height:auto}
+ .env-stage,.cal-stage{position:relative;height:auto;min-height:0}
+ .env-letter{transform:none}
+ .env-hint,.cal-sheet--nov,.cal-sheet--dec{display:none}
+ .cal-heart-path{stroke-dashoffset:0}
 }
