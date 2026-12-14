@@ -161,14 +161,12 @@
 .env-lace-layer--back{z-index:1}
 .env-lace-layer--front{z-index:3}
 .env-letter-mask{position:absolute;left:13.5%;right:13.5%;top:0;bottom:6.2%;overflow:hidden;z-index:2}
-.env-letter{position:relative;width:100%;min-height:86%;padding:clamp(12px,2vw,16px) clamp(12px,2.5vw,16px) 144px;background:linear-gradient(180deg,#fffdf9 0%,#faf0eb 100%);box-shadow:0 14px 34px rgba(0,0,0,.42);text-align:center;transform:translate3d(0,calc((1 - var(--env-p,0)) * 76%),0);will-change:transform}
+.env-letter{position:relative;width:100%;min-height:86%;padding:clamp(12px,2vw,16px) clamp(12px,2.5vw,16px) 144px;background:linear-gradient(180deg,#fffdf9 0%,#faf0eb 100%);box-shadow:0 14px 34px rgba(0,0,0,.42);text-align:center;transform:translate3d(0,calc(14% + (1 - var(--env-p,0)) * 62%),0);will-change:transform}
 .env-letter::after{content:"";position:absolute;inset:8px;border:1px solid rgba(154,102,114,.3);pointer-events:none}
 .env-pearl-pin{position:absolute;top:6px;left:8px;width:28px;height:auto;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(45,10,20,.38))}
 .env-letter__salutation{margin:0 0 4px;font-family:var(--f-script);font-size:clamp(1.36rem,3.6vw,1.78rem);font-weight:400;line-height:1.1;color:#741b35}
 .env-letter__body{margin:0 0 6px;font-family:var(--f-body);font-size:clamp(.74rem,1.7vw,.82rem);line-height:1.38;color:#4a2531}
 .env-letter__couples{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:6px auto 0;max-width:210px}
-.env-letter__couples::before{content:"";position:absolute;inset:12% 8% 4%;border-radius:50%;background:radial-gradient(circle,rgba(205,126,152,.28) 0%,rgba(246,208,220,0) 72%);opacity:0;transform:scale(.6);transition:opacity .7s ease,transform .8s ease;pointer-events:none}
-.env-shell.is-couples-visible .env-letter__couples::before{opacity:1;transform:scale(1)}
 .env-couple{display:block;width:46%;height:auto;max-height:146px;object-fit:contain;opacity:0;filter:drop-shadow(0 6px 12px rgba(92,22,42,.22));will-change:transform,opacity}
 .env-couple--left{transform:translate3d(-24px,28px,0) scale(.72) rotate(-4deg)}
 .env-couple--right{transform:translate3d(24px,28px,0) scale(.72) rotate(4deg)}
@@ -237,7 +235,6 @@
  .env-stage,.cal-stage{position:relative;height:auto;min-height:0}
  .env-letter{transform:none}
  .env-couple,.env-shell.is-couples-visible .env-couple--left,.env-shell.is-couples-visible .env-couple--right{opacity:1;transform:none;animation:none}
- .env-letter__couples::before{opacity:1;transform:none;transition:none}
  .env-hint,.cal-sheet--nov,.cal-sheet--dec{display:none}
  .cal-heart-path{stroke-dashoffset:0}
 }
