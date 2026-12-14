@@ -169,13 +169,13 @@
 .is-open .intro-logos img {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  transition: opacity .45s cubic-bezier(.22, .8, .24, 1) .25s,
-              transform .48s cubic-bezier(.22, .8, .24, 1) .25s;
-  animation: hero-crest-float 6s ease-in-out 1.4s infinite;
+  transition: opacity .45s cubic-bezier(.22, .8, .24, 1) .10s,
+              transform .48s cubic-bezier(.22, .8, .24, 1) .10s;
+  animation: hero-crest-float 6s ease-in-out 1.2s infinite;
 }
 .is-open .intro-logos img:last-child {
-  transition-delay: .31s;
-  animation-delay: 2.2s;
+  transition-delay: .16s;
+  animation-delay: 2s;
 }
 
 .intro-next {
