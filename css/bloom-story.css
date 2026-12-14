@@ -161,12 +161,14 @@
 .env-lace-layer--back{z-index:1}
 .env-lace-layer--front{z-index:3}
 .env-letter-mask{position:absolute;left:13.5%;right:13.5%;top:0;bottom:6.2%;overflow:hidden;z-index:2}
-.env-letter{position:relative;width:100%;min-height:86%;padding:clamp(16px,2.8vw,22px) clamp(14px,3vw,20px) 168px;background:linear-gradient(180deg,#fffdf9 0%,#faf0eb 100%);box-shadow:0 14px 34px rgba(0,0,0,.42);text-align:center;transform:translate3d(0,calc((1 - var(--env-p,0)) * 76%),0);will-change:transform}
+.env-letter{position:relative;width:100%;min-height:86%;padding:clamp(14px,2.4vw,18px) clamp(12px,2.8vw,18px) 142px;background:linear-gradient(180deg,#fffdf9 0%,#faf0eb 100%);box-shadow:0 14px 34px rgba(0,0,0,.42);text-align:center;transform:translate3d(0,calc((1 - var(--env-p,0)) * 76%),0);will-change:transform}
 .env-letter::after{content:"";position:absolute;inset:8px;border:1px solid rgba(154,102,114,.3);pointer-events:none}
 .env-pearl-pin{position:absolute;top:6px;left:8px;width:28px;height:auto;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(45,10,20,.38))}
-.env-letter__salutation{margin:2px 0 8px;font-family:var(--f-script);font-size:clamp(1.56rem,4vw,1.98rem);font-weight:400;line-height:1.1;color:#741b35}
-.env-letter__body{margin:0 0 8px;font-family:var(--f-body);font-size:clamp(.82rem,1.95vw,.91rem);line-height:1.48;color:#4a2531}
-.env-letter__sign{margin:0;font-family:var(--f-script);font-size:clamp(1.14rem,2.8vw,1.34rem);line-height:1.24;color:#741b35}
+.env-letter__salutation{margin:2px 0 6px;font-family:var(--f-script);font-size:clamp(1.48rem,3.8vw,1.9rem);font-weight:400;line-height:1.1;color:#741b35}
+.env-letter__body{margin:0 0 8px;font-family:var(--f-body);font-size:clamp(.78rem,1.85vw,.87rem);line-height:1.42;color:#4a2531}
+.env-letter__couples{--couple-p:clamp(0,(var(--env-p,0) - .18) / .72,1);margin:4px auto 0;width:min(100%,178px);opacity:var(--couple-p);transform:translate3d(0,calc((1 - var(--couple-p)) * 28px),0) scale(calc(.82 + var(--couple-p) * .18));transition:opacity .28s ease-out,transform .36s cubic-bezier(.22,.8,.24,1);will-change:transform,opacity}
+.env-letter__couples img{display:block;width:100%;height:auto;max-height:146px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 6px 12px rgba(92,22,42,.18));animation:env-couple-float 4.6s ease-in-out infinite}
+@keyframes env-couple-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-3px,0)}}
 .env-hint{margin:2px 0 0;font-family:var(--f-body);font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,235,238,.74);opacity:calc(1 - min(1,var(--env-p,0) * 2.8));transition:opacity .2s linear}
 
 /* Animated 3-Month Cut & Drop Save-the-Date Calendar */
@@ -206,7 +208,9 @@
  .env-shell{height:136svh;width:100%;border-radius:0}
  .env-stage{border-radius:16px;height:min(92svh,640px)}
  .env-scene{width:min(308px,84vw);aspect-ratio:346/535}
- .env-letter{padding:16px 12px 152px}
+ .env-letter{padding:14px 12px 132px}
+ .env-letter__couples{width:min(100%,158px)}
+ .env-letter__couples img{max-height:128px}
  .cal-shell{height:205svh}
  .cal-stage{border-radius:16px;min-height:min(92svh,640px);padding:20px 14px 26px}
  .cal-book{width:min(298px,82vw)}
@@ -224,6 +228,8 @@
  .env-shell,.cal-shell{height:auto}
  .env-stage,.cal-stage{position:relative;height:auto;min-height:0}
  .env-letter{transform:none}
+ .env-letter__couples{opacity:1;transform:none;transition:none}
+ .env-letter__couples img{animation:none}
  .env-hint,.cal-sheet--nov,.cal-sheet--dec{display:none}
  .cal-heart-path{stroke-dashoffset:0}
 }
