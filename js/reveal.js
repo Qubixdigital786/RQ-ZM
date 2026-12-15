@@ -184,18 +184,14 @@
       }
 
       if (calShell && calStage) {
-        let p = 1;
+        let heartP = 1;
         if (!reduced) {
           const rect = calShell.getBoundingClientRect();
-          const maxScroll = Math.max(180, calShell.offsetHeight - calStage.offsetHeight);
-          const start = vh * 0.18;
-          p = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.5)));
+          const maxScroll = Math.max(120, calShell.offsetHeight - calStage.offsetHeight);
+          const start = vh * 0.42;
+          const p = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.45)));
+          heartP = Math.max(0, Math.min(1, (p - 0.08) / 0.72));
         }
-        const novP = Math.max(0, Math.min(1, (p - 0.10) / 0.30));
-        const decP = Math.max(0, Math.min(1, (p - 0.42) / 0.30));
-        const heartP = Math.max(0, Math.min(1, (p - 0.74) / 0.22));
-        calShell.style.setProperty('--nov-p', novP.toFixed(3));
-        calShell.style.setProperty('--dec-p', decP.toFixed(3));
         calShell.style.setProperty('--heart-p', heartP.toFixed(3));
       }
     }
