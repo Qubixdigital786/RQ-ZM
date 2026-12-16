@@ -3,7 +3,7 @@
  * URL personalization, RSVP with Strict Invitation Clamping, Calendar, Countdown
  */
 
-const WEDDING_DATE = new Date('2027-01-17T19:30:00+05:30'); // 17 Jan 2027, 7:30 PM IST
+const WEDDING_DATE = new Date('2027-01-26T20:00:00+05:30'); // 26 Jan 2027, 8:00 PM IST
 
 // --- 1. Parameter Extraction ---
 function cleanText(str, max = 100) {
@@ -185,22 +185,22 @@ function initCalendar() {
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Dr. Rabab & Quaidjohar and Zainab & Mustafa//Wedding Invitation//EN',
+      'PRODID:-//Badri & Sarolawala Family//Wedding Invitation//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
-      'UID:20270117-wedding-rq-zm@invitation',
-      'DTSTAMP:20261118T120000Z',
-      'DTSTART:20270117T140000Z',
-      'DTEND:20270117T174500Z',
-      'SUMMARY:Wedding Celebration of Dr. Rabab & Quaidjohar and Zainab & Mustafa',
-      'DESCRIPTION:Wedding Celebration of Dr. Rabab & Quaidjohar and Zainab & Mustafa at SIYS Ground, Opp. T & TV School, Nanpura, Surat. Time: 7:30 PM.',
-      'LOCATION:SIYS Ground\\, Opp. T & TV School\\, Nanpura\\, Surat',
+      'UID:20270126-wedding-qa-az@invitation',
+      'DTSTAMP:20261215T120000Z',
+      'DTSTART:20270126T143000Z',
+      'DTEND:20270126T180000Z',
+      'SUMMARY:Wedding Celebration of Qasim & Amatullah and Ali Asghar & Zainab',
+      'DESCRIPTION:Wedding Celebration of Qasim & Amatullah and Ali Asghar & Zainab at H.K. Bethak, 2nd floor. Time: 8:00 p.m. onwards.',
+      'LOCATION:H.K. Bethak\\, 2nd floor',
       'STATUS:CONFIRMED',
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'TRIGGER:-P1D',
-      'DESCRIPTION:Reminder: Wedding Celebration of Dr. Rabab & Quaidjohar and Zainab & Mustafa tomorrow',
+      'DESCRIPTION:Reminder: Wedding Celebration at H.K. Bethak tomorrow at 8:00 p.m.',
       'END:VALARM',
       'END:VEVENT',
       'END:VCALENDAR'
@@ -209,7 +209,7 @@ function initCalendar() {
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'wedding-rq-zm-17-jan-2027.ics';
+    link.download = 'wedding-26-jan-2027.ics';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -413,9 +413,39 @@ function initRSVP() {
           }
         }
 
+        // 2. Fallback to Google Apps Script Web App if API route is unavailable
+        if (!savedViaApi && sheetWebapp) {
+          try {
+            const sheetResp = await fetch(sheetWebapp, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'rsvp', ...payload })
+            });
+            const sheetData = await sheetResp.json().catch(() => ({}));
+            if (sheetResp.ok && sheetData.saved !== false) savedViaApi = true;
+          } catch (sheetErr) {
+            console.warn('Sheet sync note:', sheetErr);
+          }
+        }
+
         if (!savedViaApi) throw new Error('Your RSVP could not be confirmed. Please try again or contact the hosts.');
         lastSavedSignature = currentSig;
-        showStatus('✓ Shukran! Your RSVP has been recorded.', true);
+        showStatus('✓ Shukran! Your gracious reply has been recorded.', true);
+
+        const tyPanel = document.getElementById('rsvp-thankyou-panel');
+        const tySummary = document.getElementById('ty-guest-summary');
+        const rsvpCard = document.getElementById('rsvp-card');
+        if (tySummary) {
+          tySummary.textContent = attending === 'Yes'
+            ? `Shukran, ${cleanName}! Confirmed for ${gentsVal} Gents & ${ladiesVal} Ladies on 26 January 2027.`
+            : `Shukran, ${cleanName}. We will miss your presence and appreciate your duas.`;
+        }
+        if (tyPanel && form) {
+          form.hidden = true;
+          tyPanel.hidden = false;
+          rsvpCard?.classList.add('is-thankyou');
+          window.dispatchEvent(new CustomEvent('wedding:rsvp-saved'));
+        }
       } catch (err) {
         showStatus(err.message || 'Your RSVP could not be confirmed. Please try again or contact the hosts.', false);
       } finally {
@@ -425,6 +455,16 @@ function initRSVP() {
           submitBtn.style.opacity = '1';
         }
       }
+    });
+  }
+  const editRsvpBtn = document.getElementById('btn-edit-rsvp');
+  if (editRsvpBtn && form) {
+    editRsvpBtn.addEventListener('click', () => {
+      const tyPanel = document.getElementById('rsvp-thankyou-panel');
+      const rsvpCard = document.getElementById('rsvp-card');
+      if (tyPanel) tyPanel.hidden = true;
+      form.hidden = false;
+      rsvpCard?.classList.remove('is-thankyou');
     });
   }
 }
@@ -561,13 +601,13 @@ async function generateInvitePass() {
 
   ctx.fillStyle = '#994b64';
   ctx.font = 'italic 600 50px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Dr. Rabab & Quaidjohar', W / 2, afterNameY + 144);
+  ctx.fillText('Qasim & Amatullah', W / 2, afterNameY + 144);
   ctx.fillStyle = '#9d6875';
   ctx.font = 'italic 32px "Cormorant Garamond", Georgia, serif';
   ctx.fillText('along with', W / 2, afterNameY + 198);
   ctx.fillStyle = '#994b64';
   ctx.font = 'italic 600 50px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Zainab & Mustafa', W / 2, afterNameY + 258);
+  ctx.fillText('Ali Asghar & Zainab', W / 2, afterNameY + 258);
 
   // Date & Venue box
   const cardY = afterNameY + 324;
@@ -579,14 +619,14 @@ async function generateInvitePass() {
 
   ctx.fillStyle = '#753349';
   ctx.font = '600 32px Cinzel, Georgia, serif';
-  ctx.fillText('SUNDAY, 17TH JANUARY 2027', W / 2, cardY + 72);
+  ctx.fillText('TUESDAY, 26TH JANUARY 2027', W / 2, cardY + 72);
   ctx.fillStyle = '#8b4d60';
   ctx.font = '500 30px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('7:30 PM Onwards · Khushi nu Jaman', W / 2, cardY + 124);
+  ctx.fillText('8:00 PM Onwards · Khushi nu Jaman', W / 2, cardY + 124);
   ctx.fillStyle = '#6d4651';
   ctx.font = '500 26px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('SIYS Ground, Opp. T & TV School', W / 2, cardY + 182);
-  ctx.fillText('Nanpura, Surat', W / 2, cardY + 220);
+  ctx.fillText('H.K. Bethak, 2nd Floor', W / 2, cardY + 182);
+  ctx.fillText('Badri & Sarolawala Family', W / 2, cardY + 220);
 
   // Seat Allocation Pill
   const badgeY = Math.min(H - 180, cardY + 318);
@@ -598,7 +638,7 @@ async function generateInvitePass() {
 
   ctx.fillStyle = '#9d6875';
   ctx.font = '500 18px Cinzel, Georgia, serif';
-  ctx.fillText('PASS · RQZM-2027 · PRESENT AT ENTRANCE', W / 2, H - 92);
+  ctx.fillText('PASS · JAN 2027 · PRESENT AT ENTRANCE', W / 2, H - 92);
 
   const safeSlug = guestName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest';
   const link = document.createElement('a');

@@ -1,0 +1,1071 @@
+/* ==========================================================================
+   7-Stage Cherry Blossom, Swans & Lanterns Scroll Experience
+   Clean, Painterly, GPU-Composited, Mobile & Desktop Responsive
+   ========================================================================== */
+
+:root {
+  --garden-cream: #faeee1;
+  --garden-ivory: #fffaf4;
+  --garden-blush: #fdf1f3;
+  --garden-maroon: #6b2438;
+  --garden-plum: #5a1d2e;
+  --garden-gold: #a8794b;
+  --garden-gold-hi: #d8b589;
+  --garden-ink: #4a2633;
+}
+
+body.garden-theme {
+  background: var(--garden-ivory);
+  color: var(--garden-ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.garden-theme .invitation-details {
+  background: transparent;
+  overflow-x: clip;
+}
+
+/* --------------------------------------------------------------------------
+   OPTIONAL GARDEN SOUND BUTTON
+   -------------------------------------------------------------------------- */
+.music-toggle {
+  position: fixed;
+  z-index: 60;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(168, 121, 75, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 250, 245, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--garden-maroon);
+  padding: 9px 15px;
+  font: 600 11.5px var(--f-display);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(107, 36, 56, 0.14);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.music-toggle:hover {
+  transform: translateY(-1px);
+  background: #fff;
+}
+.music-toggle:focus-visible {
+  outline: 2px solid var(--garden-maroon);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 1, 2 & 3 · FULL-SCREEN PINK GARDEN -> BRIDGE GLIDE -> CREAM BLEND
+   -------------------------------------------------------------------------- */
+.garden-hero {
+  --hero-p: 0;
+  position: relative;
+  height: 175svh;
+  background: #fae4ea;
+}
+
+.garden-hero__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero-sky-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #fce8ed 0%, #f9dfe6 55%, #f5d3dc 100%);
+}
+
+/* Scenic Artwork Wrapper (moves & zooms smoothly on GPU) */
+.hero-scene-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-origin: 50% 62%;
+  transform: scale(calc(1 + var(--hero-p) * 0.36)) translate3d(0, calc(var(--hero-p) * 2.5%), 0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.hero-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 78%;
+  filter: brightness(calc(1.02 + var(--hero-p) * 0.06)) saturate(1.04);
+}
+
+/* Soft top watercolor sky blend (seamless extension on tall viewports) */
+.hero-top-mist {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 28%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(251, 232, 237, 0.92) 0%, rgba(251, 232, 237, 0.35) 55%, transparent 100%);
+}
+
+/* Warm Breathing Lantern Halos aligned to actual lamps in garden-pink-bg.jpg */
+.lamp-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 246, 200, 0.85) 0%, rgba(255, 205, 120, 0.4) 42%, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: calc(0.48 + var(--hero-p) * 0.52);
+  transform: translate(-50%, -50%) scale(calc(0.9 + var(--hero-p) * 0.35));
+  animation: lampBreathe 3.6s ease-in-out infinite alternate;
+}
+.lamp-glow--1 { left: 4.5%; top: 44%; width: clamp(80px, 12vw, 150px); height: clamp(80px, 12vw, 150px); }
+.lamp-glow--2 { left: 24.5%; top: 56%; width: clamp(70px, 10vw, 130px); height: clamp(70px, 10vw, 130px); animation-delay: 0.7s; }
+.lamp-glow--3 { left: 75%; top: 55%; width: clamp(70px, 10vw, 130px); height: clamp(70px, 10vw, 130px); animation-delay: 1.4s; }
+.lamp-glow--4 { left: 95.5%; top: 45%; width: clamp(80px, 12vw, 150px); height: clamp(80px, 12vw, 150px); animation-delay: 0.4s; }
+
+@keyframes lampBreathe {
+  0% { filter: brightness(0.92); }
+  100% { filter: brightness(1.22); }
+}
+
+/* Subtle Living Water Shimmer & Ripples across the actual pond */
+.pond-shimmer {
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 4%;
+  height: 18%;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 250, 246, 0.42) 0%, rgba(255, 224, 230, 0.16) 55%, transparent 78%);
+  animation: pondBreath 4.5s ease-in-out infinite alternate;
+}
+@keyframes pondBreath {
+  0% { opacity: 0.45; transform: scaleX(0.96); }
+  100% { opacity: 0.85; transform: scaleX(1.04); }
+}
+
+.pond-ripples {
+  position: absolute;
+  left: 34%;
+  right: 34%;
+  bottom: 6%;
+  height: 12%;
+}
+.pond-ripples span {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  width: 44%;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 252, 248, 0.55);
+  transform: translateX(-50%) scale(0.7);
+  opacity: 0;
+  animation: pondRing 4.2s ease-out infinite;
+}
+.pond-ripples span:nth-child(2) { width: 62%; bottom: 38%; animation-delay: 1.4s; }
+.pond-ripples span:nth-child(3) { width: 32%; bottom: 56%; animation-delay: 2.8s; }
+@keyframes pondRing {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.65); }
+  25% { opacity: 0.65; }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.45); }
+}
+
+/* Painterly Cherry Blossom Petals & Luminous Motes */
+.blossom-air,
+.light-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.air-petal {
+  position: absolute;
+  top: -32px;
+  left: var(--px, 50%);
+  width: var(--pw, 13px);
+  height: var(--ph, 17px);
+  border-radius: 88% 12% 84% 16% / 82% 18% 80% 20%;
+  background: radial-gradient(circle at 30% 30%, #fff8fa 0%, #fbc5d4 45%, #e58ea7 100%);
+  box-shadow: 0 2px 6px rgba(190, 95, 125, 0.16);
+  opacity: var(--po, 0.78);
+  animation: petalTumble var(--pd, 11s) linear var(--pdelay, 0s) infinite;
+}
+.air-petal--soft {
+  filter: blur(1.2px);
+  opacity: 0.55;
+}
+.air-petal--brown {
+  background: radial-gradient(circle at 30% 30%, #fcf1e3 0%, #dab084 52%, #b58252 100%);
+  box-shadow: 0 2px 6px rgba(166, 116, 70, 0.18);
+}
+
+.air-mote {
+  position: absolute;
+  left: var(--mx, 50%);
+  top: var(--my, 50%);
+  width: var(--ms, 8px);
+  height: var(--ms, 8px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe6b8 48%, rgba(255, 224, 178, 0) 74%);
+  opacity: 0;
+  animation: moteFloat var(--md, 5.8s) ease-in-out var(--mdelay, 0s) infinite;
+}
+
+@keyframes petalTumble {
+  0% { transform: translate3d(0, -6vh, 0) rotate3d(1, 1, 0, 0deg); }
+  50% { transform: translate3d(calc(var(--psway, 40px) + var(--hero-p, 0) * 60px), 52vh, 0) rotate3d(1, 1, 1, 195deg); }
+  100% { transform: translate3d(calc(var(--psway, 40px) * -0.4 + var(--hero-p, 0) * 100px), 108vh, 0) rotate3d(1, 0, 1, 390deg); }
+}
+
+@keyframes moteFloat {
+  0%, 100% { opacity: 0.14; transform: translate3d(0, 0, 0) scale(0.8); }
+  50% { opacity: 0.85; transform: translate3d(10px, -18px, 0) scale(1.2); }
+}
+
+/* Warm Golden Bridge Glow & Blend into Cream/Gold Illustration */
+.hero-golden-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 56%, rgba(255, 234, 192, 0.94) 0%, rgba(252, 214, 172, 0.65) 40%, rgba(250, 234, 218, 0.88) 100%);
+  opacity: clamp(0, calc((var(--hero-p) - 0.56) * 2.4), 0.92);
+}
+
+.hero-illustration-blend {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: #faeade;
+  opacity: clamp(0, calc((var(--hero-p) - 0.68) * 3.2), 1);
+}
+.hero-illustration-blend::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/garden-lineart-bg.png') center bottom / cover no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.62;
+}
+
+/* Welcome Typography floating lightly in Open Sky Space */
+.hero-welcome {
+  position: absolute;
+  z-index: 6;
+  top: clamp(24px, 7vh, 64px);
+  right: clamp(28px, 10vw, 130px);
+  max-width: min(86vw, 430px);
+  text-align: right;
+  opacity: calc(1 - min(1, var(--hero-p) * 3.8));
+  transform: translate3d(0, calc(var(--hero-p) * -26px), 0);
+  pointer-events: none;
+}
+
+.hero-welcome__eyebrow {
+  font-family: var(--f-display);
+  font-size: clamp(9.5px, 1.3vw, 11.5px);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #8f6036;
+  font-weight: 600;
+  text-shadow: 0 1px 10px rgba(255, 250, 248, 0.95);
+}
+
+.hero-welcome__title {
+  font-family: var(--f-body);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(28px, 4.4vw, 48px);
+  line-height: 1.08;
+  color: var(--garden-maroon);
+  margin: 4px 0;
+  text-shadow: 0 2px 18px rgba(255, 250, 248, 0.95);
+}
+
+.hero-welcome__guest {
+  font-family: var(--f-body);
+  font-size: clamp(17px, 2.1vw, 22px);
+  font-weight: 600;
+  color: #773348;
+  text-shadow: 0 1px 14px rgba(255, 250, 248, 0.95);
+}
+
+/* Subtle Scroll to Explore Cue */
+.hero-scroll-cue {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(255, 250, 246, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(168, 121, 75, 0.48);
+  color: var(--garden-maroon);
+  font-family: var(--f-display);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(107, 36, 56, 0.14);
+  opacity: calc(1 - min(1, var(--hero-p) * 4.5));
+}
+.hero-scroll-cue i {
+  font-style: normal;
+  animation: bounceCue 1.8s ease-in-out infinite;
+}
+@keyframes bounceCue {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* Mobile Panoramic Pan across Swans -> Lake -> Bridge */
+@media (max-width: 760px) {
+  .garden-hero {
+    height: 170svh;
+  }
+  .hero-scene-wrap {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 195vw;
+    height: 84svh;
+    transform-origin: 38% 65%;
+    transform: translate3d(calc(var(--hero-p) * -36%), 0, 0) scale(calc(1 + var(--hero-p) * 0.22));
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 14%, #000 28%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 14%, #000 28%, #000 100%);
+  }
+  .hero-bg-img {
+    object-position: center bottom;
+  }
+  .hero-top-mist {
+    display: none;
+  }
+  .hero-welcome {
+    top: max(20px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, calc(var(--hero-p) * -22px));
+    width: min(92vw, 360px);
+    text-align: center;
+  }
+  .hero-scroll-cue {
+    font-size: 10px;
+    padding: 8px 16px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .music-toggle {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .music-toggle span:first-child {
+    margin-right: 0;
+    font-size: 16px;
+  }
+  .music-toggle .music-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   AMBIENT JOURNEY PETALS (Behind all cards/frames)
+   -------------------------------------------------------------------------- */
+.journey-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.journey-petals.is-active {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   SHARED SECTION HEADINGS & LUXURY CREAM-GOLD CARDS
+   -------------------------------------------------------------------------- */
+.section-head {
+  text-align: center;
+  margin-bottom: clamp(22px, 3.5vw, 34px);
+}
+.section-eyebrow {
+  font-family: var(--f-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--garden-gold);
+  margin-bottom: 6px;
+}
+.section-title {
+  font-family: var(--f-body);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(27px, 4.8vw, 42px);
+  color: var(--garden-maroon);
+  line-height: 1.15;
+}
+.section-title span {
+  font-style: normal;
+  font-size: 0.72em;
+  color: var(--garden-gold);
+}
+
+.ornament-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(64%, 260px);
+  margin: 12px auto 0;
+  color: #b57788;
+}
+.ornament-rule--sm {
+  margin: 14px auto 20px;
+}
+.ornament-rule span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c79a6d, transparent);
+}
+.ornament-rule i {
+  font-style: normal;
+  font-size: 17px;
+}
+
+.garden-panel {
+  position: relative;
+  border-radius: 26px;
+  padding: clamp(28px, 4.5vw, 48px) clamp(20px, 4.5vw, 42px);
+  background: linear-gradient(160deg, #fffdf9 0%, #faeee1 100%);
+  border: 1.5px solid #c1966a;
+  box-shadow: 0 22px 54px rgba(107, 36, 56, 0.12);
+  text-align: center;
+  color: var(--garden-ink);
+}
+.garden-panel::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(184, 140, 93, 0.45);
+  border-radius: 19px;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 4 · CREAM & GOLD ILLUSTRATION + ACTUAL MAIN INVITATION CARD
+   -------------------------------------------------------------------------- */
+.garden-zone {
+  position: relative;
+}
+
+.garden-zone--cream {
+  --cream-p: 0;
+  position: relative;
+  z-index: 8;
+  margin-top: -30svh;
+  background: linear-gradient(180deg, transparent 0%, #faeade 18svh, #fcf2e8 55%, #fffaf3 100%);
+  padding-top: clamp(16px, 3vw, 32px);
+  padding-bottom: clamp(24px, 4vw, 48px);
+}
+
+.garden-backdrop--cream {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+}
+
+.cream-warm-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #fff9f2 0%, #faebd9 70%, #f5dfd0 100%);
+}
+
+.cream-art-layer {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/garden-lineart-bg.png') center bottom / cover no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.56;
+  transform: translate3d(0, calc((0.5 - var(--cream-p)) * 22px), 0) scale(1.03);
+}
+
+.cream-lantern-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 58%, rgba(255, 214, 145, 0.45), transparent 34%),
+    radial-gradient(circle at 86% 32%, rgba(255, 224, 185, 0.35), transparent 32%);
+}
+
+.cream-center-calm {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 64% 72% at 50% 50%, rgba(255, 250, 245, 0.78) 0%, rgba(255, 248, 240, 0.25) 68%, transparent 100%);
+}
+
+.garden-zone--cream .sec {
+  position: relative;
+  z-index: 2;
+}
+
+.actual-card-stage {
+  position: relative;
+  max-width: 550px;
+  margin: 0 auto;
+  transform: translate3d(0, 22px, 0) scale(0.98);
+  opacity: 1;
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.actual-card-stage.is-in {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+}
+
+.actual-card-glow {
+  position: absolute;
+  inset: 4% 6%;
+  border-radius: 40% / 14%;
+  background: radial-gradient(circle, rgba(255, 226, 178, 0.72) 0%, rgba(246, 200, 190, 0.26) 55%, transparent 78%);
+  filter: blur(22px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.actual-card-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  container-type: inline-size;
+  filter: drop-shadow(0 22px 48px rgba(102, 46, 36, 0.2)) drop-shadow(0 0 18px rgba(212, 165, 114, 0.36));
+}
+
+.actual-card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.card-slot {
+  position: absolute;
+  top: 84.28%;
+  transform: translate(-50%, -50%);
+  font-family: var(--f-body);
+  font-weight: 700;
+  font-size: clamp(9.5px, 2.55cqi, 15px);
+  line-height: 1;
+  color: #6b2438;
+  pointer-events: none;
+  user-select: none;
+}
+.card-slot--gents { left: 65.96%; }
+.card-slot--ladies { left: 86.93%; }
+
+/* --------------------------------------------------------------------------
+   STAGE 5 · TWO BLESSING PHOTOGRAPHS IN ARCHED GOLD FRAMES
+   -------------------------------------------------------------------------- */
+.sec--couples {
+  max-width: 960px;
+  padding-top: clamp(22px, 4vw, 44px);
+  padding-bottom: clamp(28px, 4vw, 54px);
+}
+
+.blessing-frames-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 4vw, 38px);
+  align-items: start;
+}
+
+.blessing-frame {
+  margin: 0;
+  opacity: 0;
+  transform: translate3d(0, 32px, 0) scale(0.96);
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
+}
+.blessing-frame.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.blessing-frame--2.is-in {
+  transition-delay: 0.14s;
+}
+
+.blessing-frame__card {
+  position: relative;
+  padding: clamp(18px, 3vw, 24px);
+  border-radius: 190px 190px 26px 26px;
+  background: linear-gradient(165deg, #fffdf9 0%, #faeee1 100%);
+  border: 1.5px solid #c1966a;
+  box-shadow: 0 20px 46px rgba(107, 36, 56, 0.14);
+  text-align: center;
+}
+.blessing-frame__card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(184, 140, 93, 0.45);
+  border-radius: 182px 182px 19px 19px;
+  pointer-events: none;
+}
+
+.blessing-frame__photo-box {
+  position: relative;
+  border-radius: 168px 168px 14px 14px;
+  overflow: hidden;
+  border: 2px solid #c79a6d;
+  background: #f5e6d7;
+}
+.blessing-frame__photo-box img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 22%;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.blessing-frame:hover .blessing-frame__photo-box img {
+  transform: scale(1.03);
+}
+
+.blessing-frame__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 8px 4px;
+}
+.blessing-frame__tag {
+  font-family: var(--f-display);
+  font-size: clamp(12.5px, 1.8vw, 14.5px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--garden-maroon);
+}
+.blessing-frame__sub {
+  margin-top: 3px;
+  font-family: var(--f-body);
+  font-style: italic;
+  font-size: 16px;
+  color: #8f6239;
+}
+
+@media (max-width: 759px) {
+  .blessing-frames-grid {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin: 0 auto;
+    gap: 28px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 6 & 7 · BRIGHT LINE-ART GARDEN, SAVE THE DATE, RSVP & THANK YOU
+   -------------------------------------------------------------------------- */
+.garden-zone--lineart {
+  --lineart-p: 0;
+  position: relative;
+  background: linear-gradient(180deg, #fffaf3 0%, #fffdf9 35%, #fdf6ee 100%);
+  padding-bottom: 0;
+}
+
+.lineart-stage-wrap {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 100%);
+}
+
+.lineart-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 44%, #ffffff 0%, #fffaf2 60%, #faede0 100%);
+}
+
+.lineart-sunbeam {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 58%, rgba(255, 240, 200, 0.85) 0%, rgba(255, 224, 178, 0.25) 42%, transparent 70%);
+  opacity: calc(0.35 + var(--lineart-p) * 0.65);
+  transform: scale(calc(0.9 + var(--lineart-p) * 0.25));
+}
+
+.lineart-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+  transform: scale(calc(1 + var(--lineart-p) * 0.06));
+}
+
+.lineart-lantern-glow {
+  position: absolute;
+  left: 8%;
+  bottom: 34%;
+  width: clamp(90px, 14vw, 180px);
+  height: clamp(90px, 14vw, 180px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 150, 0.78) 0%, rgba(255, 200, 120, 0.28) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  animation: lampBreathe 4s ease-in-out infinite alternate;
+}
+
+.garden-zone--lineart .sec,
+.garden-zone--lineart .foot {
+  position: relative;
+  z-index: 2;
+}
+
+.garden-theme .sec--event,
+.garden-theme .sec--rsvp {
+  max-width: 700px;
+}
+
+/* Save the Date Calendar Card (Matching Cream & Gold Stationery) */
+.cal-shell {
+  margin-bottom: 28px;
+}
+.garden-theme .cal-heading {
+  font-family: var(--f-body);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(30px, 5vw, 44px);
+  color: var(--garden-maroon);
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+.garden-theme .cal-sub {
+  font-size: clamp(18px, 2.8vw, 23px);
+  color: #8f6239;
+  margin-bottom: 18px;
+}
+
+.cal-card {
+  max-width: 340px;
+  margin: 0 auto 18px;
+  border-radius: 18px;
+  background: #fffdf9;
+  border: 1.5px solid #c79a6d;
+  box-shadow: 0 14px 34px rgba(107, 36, 56, 0.1);
+  overflow: hidden;
+}
+.cal-card__top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #7d2c44, #5c1e31);
+  color: #fae6d2;
+  font-family: var(--f-display);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+.cal-sheet {
+  padding: 16px 16px 20px;
+}
+.cal-month {
+  display: none;
+}
+.cal-year {
+  display: none;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px 2px;
+  text-align: center;
+}
+.cal-wd {
+  font-family: var(--f-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #9e734e;
+  padding-bottom: 4px;
+}
+.cal-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  font-family: var(--f-body);
+  font-size: 17px;
+  font-weight: 500;
+  color: #4a2633;
+}
+.cal-day--weekend {
+  color: #8c485d;
+}
+.cal-day--target {
+  color: #6b2438;
+  font-weight: 700;
+  z-index: 1;
+}
+.cal-heart-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 40px;
+  transform: translate(-50%, -48%);
+  pointer-events: none;
+  overflow: visible;
+}
+.cal-heart-path {
+  fill: none;
+  stroke: #9c2444;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 140;
+  stroke-dashoffset: calc(140 * (1 - var(--heart-p, 0)));
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.cal-gregorian {
+  font-family: var(--f-display);
+  font-size: clamp(16px, 2.8vw, 20px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--garden-maroon);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.cal-info-grid {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.85);
+  border: 1px solid rgba(184, 140, 93, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cal-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-info-item + .cal-info-item {
+  padding-top: 10px;
+  border-top: 1px solid rgba(184, 140, 93, 0.25);
+}
+.cal-info-label {
+  font-family: var(--f-display);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--garden-gold);
+  font-weight: 600;
+}
+.cal-info-value {
+  font-size: 19px;
+  color: var(--garden-ink);
+  font-weight: 600;
+}
+.cal-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Countdown */
+.garden-theme .countdown__title {
+  color: var(--garden-maroon);
+  font-weight: 600;
+}
+.garden-theme .cd {
+  background: linear-gradient(160deg, #fffdf9 0%, #faeee1 100%);
+  border: 1.5px solid #c1966a;
+  box-shadow: 0 10px 26px rgba(107, 36, 56, 0.08);
+}
+.garden-theme .cd__num {
+  color: var(--garden-maroon);
+}
+
+/* RSVP & Floral Thank You */
+.garden-theme .rsvp__title {
+  font-family: var(--f-body);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(32px, 5vw, 44px);
+  color: var(--garden-maroon);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.rsvp__subtitle {
+  font-size: 17px;
+  color: #7c5360;
+}
+.garden-theme .rsvp-form {
+  width: 100%;
+  max-width: 500px;
+  margin-inline: auto;
+}
+.garden-theme .btn--gold {
+  background: linear-gradient(135deg, #7d2c44, #5b1e31);
+  border: 1px solid #5b1e31;
+  color: #fffaf5;
+}
+.garden-theme .btn--gold:hover {
+  background: linear-gradient(135deg, #682136, #491625);
+}
+
+.rsvp-thankyou {
+  max-width: 480px;
+  margin: 10px auto 6px;
+  padding: 24px 16px;
+  text-align: center;
+  animation: tyBloomIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes tyBloomIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ty-badge {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #8b334d, #621f33);
+  border: 2px solid #d7b285;
+  color: #fffaf5;
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(107, 36, 56, 0.22);
+}
+.ty-heading {
+  font-family: var(--f-script);
+  font-weight: 400;
+  font-size: clamp(38px, 6vw, 52px);
+  color: var(--garden-maroon);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.ty-subtitle {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--garden-ink);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.ty-note {
+  font-size: 16px;
+  font-style: italic;
+  color: #8f6239;
+  margin-bottom: 18px;
+}
+
+/* Footer with clean ivory mist backdrop */
+.garden-theme .foot {
+  background: linear-gradient(180deg, rgba(255, 250, 244, 0) 0%, rgba(255, 250, 244, 0.9) 34%, rgba(255, 250, 244, 0.98) 100%);
+  padding: 58px 20px 44px;
+}
+
+/* Reveal helper for garden panels */
+.garden-panel[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+}
+.garden-panel[data-reveal].is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .garden-hero {
+    height: auto;
+  }
+  .garden-hero__stage {
+    position: relative;
+    height: auto;
+    min-height: 82svh;
+  }
+  .lamp-glow,
+  .pond-shimmer,
+  .pond-ripples span,
+  .air-petal,
+  .air-mote,
+  .hero-scroll-cue i {
+    animation: none !important;
+  }
+  .air-petal,
+  .air-mote,
+  .hero-golden-transition,
+  .hero-illustration-blend {
+    display: none;
+  }
+  .actual-card-stage,
+  .blessing-frame,
+  .garden-panel[data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .lineart-stage-wrap {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    margin-bottom: 0;
+  }
+  .cal-heart-path {
+    stroke-dashoffset: 0;
+  }
+}
