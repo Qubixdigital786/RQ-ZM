@@ -3,320 +3,347 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Qasim &amp; Amatullah · Ali Asghar &amp; Zainab · Wedding Invitation</title>
-  <meta name="description" content="Wedding celebration of Qasim &amp; Amatullah and Ali Asghar &amp; Zainab, Tuesday 26 January 2027 at 8:00 p.m. onwards at H.K. Bethak, 2nd floor.">
-  <meta name="theme-color" content="#fae8ec">
+  <title>Dr. Rabab &amp; Quaidjohar · Zainab &amp; Mustafa · Wedding Invitation</title>
+  <meta name="description" content="Wedding celebration of Dr. Rabab &amp; Quaidjohar and Zainab &amp; Mustafa, Sunday 17 January 2027 at SIYS Ground, Surat.">
+  <meta name="theme-color" content="#f6ecdf">
   <meta name="format-detection" content="telephone=no">
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Qasim &amp; Amatullah · Ali Asghar &amp; Zainab · Wedding Invitation">
-  <meta property="og:description" content="Tuesday, 26 January 2027 · 8:00 p.m. onwards · H.K. Bethak, 2nd floor">
-  <meta property="og:image" content="assets/main-card.png">
+  <meta property="og:title" content="Dr. Rabab &amp; Quaidjohar · Zainab &amp; Mustafa">
+  <meta property="og:description" content="Sunday, 17 January 2027 · 7:30 PM · SIYS Ground, Nanpura, Surat">
+  <meta property="og:image" content="logos%20(2).png">
 
-  <!-- Preload Critical Assets -->
+  <!-- Preload Critical Fonts -->
   <link rel="preload" href="fonts/Kanz-al-Marjaan-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/garden-pink-bg.jpg" as="image">
-  <link rel="preload" href="assets/main-card.png" as="image">
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts for English Display & Arabic Fallback -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Noto+Naskh+Arabic:wght@400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Noto+Naskh+Arabic:wght@400..700&display=swap">
 
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/garden-experience.css">
+  <link rel="stylesheet" href="css/bloom-story.css">
+  <link rel="stylesheet" href="css/curtain.css">
 </head>
-<body class="garden-theme">
-  <a class="skip-link" href="#invitation-details">Skip to invitation card</a>
+<body>
+  <a class="skip-link" href="#invitation-details">Skip to invitation details</a>
 
-  <audio id="wedding-audio" loop preload="metadata" playsinline>
-    <source src="assets/wedding-audio.mp3" type="audio/mpeg">
-  </audio>
+  <audio id="wedding-audio" loop preload="metadata" playsinline><source src="assets/wedding-audio.mp3" type="audio/mpeg"></audio>
 
-  <!-- Optional Garden Sound Toggle -->
-  <button class="music-toggle" id="music-toggle" type="button" aria-label="Play garden sound" aria-pressed="false">
-    <span aria-hidden="true">♫</span>
-    <span class="music-label">Garden Sound</span>
-  </button>
+  <!-- Shared SVG Definitions (Gradients & Vector Masks) -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#af8b62"/>
+        <stop offset="25%" stop-color="#d9c1a0"/>
+        <stop offset="50%" stop-color="#b29373"/>
+        <stop offset="75%" stop-color="#987451"/>
+        <stop offset="100%" stop-color="#dac9af"/>
+      </linearGradient>
+      <linearGradient id="g-rosegold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff0f5"/>
+        <stop offset="35%" stop-color="#f5c2cb"/>
+        <stop offset="70%" stop-color="#d896a2"/>
+        <stop offset="100%" stop-color="#b76e79"/>
+      </linearGradient>
+      <radialGradient id="cb-wash-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f4a6be" stop-opacity=".42"/>
+        <stop offset="60%" stop-color="#f9ccd9" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#f9ccd9" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-outer-grad" cx="50%" cy="82%" r="76%">
+        <stop offset="0%" stop-color="#d46c8e"/>
+        <stop offset="48%" stop-color="#ee9cb6"/>
+        <stop offset="86%" stop-color="#fad5e0"/>
+        <stop offset="100%" stop-color="#fff4f7"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-mid-grad" cx="50%" cy="85%" r="72%">
+        <stop offset="0%" stop-color="#ab3e62"/>
+        <stop offset="55%" stop-color="#dc7597"/>
+        <stop offset="100%" stop-color="#f7c4d3"/>
+      </radialGradient>
+      <radialGradient id="cb-petal-inner-grad" cx="50%" cy="85%" r="70%">
+        <stop offset="0%" stop-color="#7f2141"/>
+        <stop offset="65%" stop-color="#b9486d"/>
+        <stop offset="100%" stop-color="#e58ca8"/>
+      </radialGradient>
+      <linearGradient id="cb-leaf-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#c3cf9f"/>
+        <stop offset="55%" stop-color="#96a875"/>
+        <stop offset="100%" stop-color="#748758"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
   <main id="main">
-    <!-- ═══════════════════════════════════════════════════════════════════
-         STAGE 1, 2 & 3 · LIVING CHERRY BLOSSOM GARDEN -> TRAVEL -> TRANSITION
-         ═══════════════════════════════════════════════════════════════════ -->
-    <section class="garden-hero" id="garden-hero" aria-label="Cherry blossom garden opening">
-      <div class="garden-hero__stage">
-        <div class="hero-sky-fill" aria-hidden="true"></div>
-
-        <!-- Actual Pink Cherry Blossom, Swans, Lanterns & Bridge Scene -->
-        <div class="hero-scene-wrap" aria-hidden="true">
-          <img class="hero-bg-img" src="assets/garden-pink-bg.jpg" width="735" height="510" alt="">
-          <!-- Subtle warm glow aligned over the scene lanterns -->
-          <span class="lamp-glow lamp-glow--1"></span>
-          <span class="lamp-glow lamp-glow--2"></span>
-          <span class="lamp-glow lamp-glow--3"></span>
-          <span class="lamp-glow lamp-glow--4"></span>
-          <!-- Gentle shimmering water movement across the lake -->
-          <div class="pond-shimmer"></div>
-          <div class="pond-ripples">
-            <span></span><span></span><span></span>
-          </div>
-        </div>
-
-        <!-- Soft Watercolor Sky Top Blend (eliminates hard top edge on tall mobile screens) -->
-        <div class="hero-top-mist" aria-hidden="true"></div>
-
-        <!-- Drifting Cherry Blossom Petals & Soft Light Motes -->
-        <div class="blossom-air" id="hero-blossoms" aria-hidden="true"></div>
-        <div class="light-motes" id="hero-motes" aria-hidden="true"></div>
-
-        <!-- Warm Golden Bridge Glow & Seamless Blend to Cream/Gold Illustration -->
-        <div class="hero-golden-transition" aria-hidden="true"></div>
-        <div class="hero-illustration-blend" aria-hidden="true"></div>
-
-        <!-- Short Welcome Message in Open Sky Space -->
-        <header class="hero-welcome">
-          <p class="hero-welcome__eyebrow">Badri &amp; Sarolawala Family</p>
-          <h1 class="hero-welcome__title">A Garden of Blessings</h1>
-          <p class="hero-welcome__guest">Welcome, <span id="story-guest-name" dir="auto">Our Honoured Guest</span></p>
-        </header>
-
-        <!-- Subtle Scroll to Explore Cue -->
-        <a class="hero-scroll-cue" id="hero-enter-btn" href="#invitation-details">
-          <span>Scroll to explore</span>
-          <i aria-hidden="true">↓</i>
-        </a>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════════════════
-         STAGE 3–7 · CREAM & GOLD ILLUSTRATED GARDEN + CARD + PHOTOS + DATE + RSVP
-         ═══════════════════════════════════════════════════════════════════ -->
+<div class="curtain-shell"><section class="curtain-intro" id="curtain-intro" aria-label="Wedding invitation opening">
+  <div class="watercolor" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="intro-reveal" id="intro-reveal">
+    <div class="intro-logos"><img src="logos%20(1).png" alt="Dr. Rabab and Quaidjohar"><img src="logos%20(2).png" alt="Zainab and Mustafa"></div>
+    <p class="intro-eyebrow">A CELEBRATION OF LOVE</p>
+    <h1>Wedding Invitation</h1>
+    <div class="intro-rule" aria-hidden="true"><span>✧</span></div>
+    <p class="intro-dedication">With joy, we invite</p>
+    <p class="intro-guest" id="story-guest-name" dir="auto">Our Honoured Guest</p>
+    <a class="intro-next" href="#invitation-details">Explore the invitation <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="curtain curtain-left" aria-hidden="true"></div>
+  <div class="curtain curtain-right" aria-hidden="true"></div>
+  <button class="curtain-open" id="curtain-open" type="button" aria-label="Tap to open the wedding invitation"><span>Tap or scroll to open</span></button>
+  <button class="music-toggle" id="music-toggle" type="button" aria-label="Play music" aria-pressed="false" hidden><span aria-hidden="true">♫</span><span class="music-label">Play music</span></button>
+</section></div>
+    <!-- ───────────── 3 · CEREMONIAL DETAILS, SCHEDULE & RSVP ───────────── -->
     <div class="invitation-details" id="invitation-details" tabindex="-1">
-      <!-- Ambient Petals Passing Behind Cards & Frames -->
-      <div class="journey-petals" id="journey-petals" aria-hidden="true"></div>
+      <div class="stationery-edges" aria-hidden="true"><div class="ivory-art"></div><span class="flower-anchor">
+        <svg class="landing-sprig" viewBox="0 0 100 64" focusable="false">
+          <defs>
+            <g id="lavender-bud">
+              <path d="M0 0Q-6-1-8-7Q-2-8 0 0" fill="#ac91ae"/>
+              <path d="M0 0Q0-6 4-10Q7-5 0 0" fill="#94739a"/>
+              <path d="M-1-2Q-4-4-5-6" fill="none" stroke="#d7c2d9" stroke-width=".9"/>
+            </g>
+          </defs>
+          <path d="M0 60C23 51 45 44 63 29Q80 17 95 12" fill="none" stroke="#8f8976" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M28 49Q23 41 12 40Q18 47 28 49M39 44Q50 43 57 38Q46 38 39 44" fill="#a8a497"/>
+          <g transform="rotate(37 76 23)">
+            <use href="#lavender-bud" transform="translate(68 35)"/>
+            <use href="#lavender-bud" transform="translate(70 28) scale(.93)"/>
+            <use href="#lavender-bud" transform="translate(73 21) scale(.82)"/>
+            <use href="#lavender-bud" transform="translate(77 15) scale(.71)"/>
+            <use href="#lavender-bud" transform="translate(81 10) scale(.58)"/>
+            <use href="#lavender-bud" transform="translate(85 5) scale(.43)"/>
+          </g>
+        </svg>
+      </span></div>
 
-      <!-- ── ZONE A: CREAM & GOLD ILLUSTRATED GARDEN (Main Card + 2 Blessing Photos) ── -->
-      <div class="garden-zone garden-zone--cream">
-        <div class="garden-backdrop garden-backdrop--cream" aria-hidden="true">
-          <div class="cream-warm-wash"></div>
-          <div class="cream-art-layer"></div>
-          <div class="cream-lantern-aura"></div>
-          <div class="cream-center-calm"></div>
+      <!-- Open Scalloped Lace Envelope Reveal -->
+      <section class="env-shell" id="envelope-stage" aria-label="Wedding invitation letter envelope reveal">
+        <div class="env-stage">
+          <div class="env-scene">
+            <img class="env-lace-layer env-lace-layer--back" src="assets/envelope_back.webp" width="840" height="975" alt="" aria-hidden="true">
+
+            <div class="env-letter-mask">
+              <article class="env-letter">
+                <img class="env-pearl-pin" src="assets/pearl_pin.webp" width="112" height="131" alt="" aria-hidden="true">
+                <h2 class="env-letter__salutation">Dear <span id="env-guest-name" dir="auto">family &amp; friends</span></h2>
+                <p class="env-letter__body">
+                  We have waited for this auspicious evening with grateful hearts and would love to spend it with the family and friends we hold dearest. Please join us in prayer, joy &amp; celebration as two cherished unions begin together.
+                </p>
+                <div class="env-letter__couples" id="env-couples">
+                  <img class="env-couple env-couple--left" src="assets/couple_rq.png" width="313" height="603" alt="Dr. Rabab &amp; Quaidjohar" decoding="async">
+                  <img class="env-couple env-couple--right" src="assets/couple_zm.png" width="308" height="605" alt="Zainab &amp; Mustafa" decoding="async">
+                </div>
+              </article>
+            </div>
+
+            <img class="env-lace-layer env-lace-layer--front" src="assets/envelope_front.webp" width="840" height="975" alt="" aria-hidden="true">
+          </div>
+          <p class="env-hint">Scroll to open the invitation ↓</p>
+        </div>
+      </section>
+
+      <!-- Section: Sacred Raza, Bismillah & Nikah Mubarak -->
+      <section class="sec sec--invitation" id="sacred-raza">
+        <div class="panel" data-frame>
+          <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
+
+          <div class="inv-head" data-reveal>
+            <img class="bismillah-art" src="assets/bismillah.png" width="2048" height="360" lang="ar" alt="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">
+            <p class="salam-txt lisan-font" dir="rtl">بعد السلام الجميل</p>
+            <p class="salawat-txt lisan-font" dir="rtl">
+              الخمسة الأطهار <sup class="honorific" dir="rtl">ص ع</sup> والأئمة الأبرار <sup class="honorific" dir="rtl">ع م</sup> ودعاتهم الأخيار <sup class="honorific" dir="rtl">رض</sup> نا نعم الوارث
+            </p>
+          </div>
+
+          <!-- Dai al-Mutlaq Sacred Name in Radiant Gold -->
+          <div class="syedna-box" data-reveal>
+            <span class="syedna-calligraphy"><img src="assets/syedna-calligraphy.png" width="2047" height="177" lang="ar" alt="الداعي الأجل الفاطمي سيدنا عالي قدر مفضل سيف الدين ط ع"></span>
+            <p class="dai-dua-line lisan-font" dir="rtl">
+              ني دعاء نا لا قيمة جواهر دعوة نا فرزندو پر نثار چھے<br>
+              يه بركات نا سايا ما همارا دكري
+            </p>
+          </div>
+
+          <div class="divider" aria-hidden="true" data-reveal><span></span><i><span class="flower-mark" aria-hidden="true">✿</span></i><span></span></div>
+
+          <div class="card-family" data-reveal><p>With heavenly blessings of:</p><p>Late Fatemaben &amp; Kadarbhai Rangwala<br>Late Rukaiyaben &amp; Shk. Zoebbhai Janodwala<br>Late Rashidaben &amp; Khozembhai Rangwala</p><p class="card-family-hosts">Mrs. Arwaben &amp; Mulla Mukarrambhai Rangwala</p><p class="card-family-invite">Invite You For The Wedding Ceremony Of Our Daughters :-</p></div><div class="couple-pairs" data-reveal dir="ltr"><div class="couple-pair"><span class="pair-name">Dr. Rabab</span><span class="pair-with">with</span><span class="pair-name">Quaidjohar</span><p>Son of<br>Mrs. Fatema Ben &amp;<br>Mr. Abbas Bhai Vora</p></div><div class="couple-pair"><span class="pair-name">Zainab</span><span class="pair-with">with</span><span class="pair-name">Mustafa</span><p>Son of<br>Mrs. Mubassara Ben &amp;<br>Mr. Murtaza Bhai Lokhandwala</p></div></div>
+
+          <!-- Nikah Blessings Scrollframe -->
+          <div class="scrollframe" id="blessing">
+            <div class="sf-side sf-side--l" aria-hidden="true"><span class="sf-piece sf-piece--top"></span><span class="sf-link"></span><span class="sf-knot"></span><span class="sf-piece sf-piece--bottom"></span></div>
+            <span class="sf-rule sf-rule--top" aria-hidden="true"></span>
+            <span class="sf-rule sf-rule--bottom" aria-hidden="true"></span>
+            <div class="sf-side sf-side--r" aria-hidden="true"><span class="sf-piece sf-piece--top"></span><span class="sf-link"></span><span class="sf-knot"></span><span class="sf-piece sf-piece--bottom"></span></div>
+
+            <div class="scrollframe__text lisan-font" data-reveal dir="rtl">
+              <p class="wipe-line">ببوے فرزندو نے <strong>مولانا المنعام <sup class="honorific" dir="rtl">ط ع</sup> نا دست مبارك پر نكاح نوشرف حاصل تھيو چھے</strong></p>
+              <p class="wipe-line">آ تمام نعمتونا شكر ما دعاء كريے كے خدا <sup class="honorific" dir="rtl">تع</sup> مولانا المنعام <sup class="honorific" dir="rtl">ط ع</sup> ني عمر شريف نے</p>
+              <p class="wipe-line">تا روزے قيامة دراز انے دراز كرجو  <br>آمين</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Event Schedule & Venue -->
+      <section class="sec sec--event" id="event">
+        <!-- Save the Date Calendar (January 2027 with scroll-drawn heart on 17) -->
+        <div class="cal-shell" id="cal-shell">
+          <div class="cal-stage">
+            <h2 class="cal-heading">Save the date</h2>
+            <p class="cal-sub lisan-font" dir="rtl">يوم الأحد ١٠ شعبان الكريم ١٤٤٨ هـ</p>
+
+            <div class="cal-book" id="cal-book" role="img" aria-label="Calendar for January 2027 highlighting January 17 with a drawn heart">
+              <img class="cal-pearl-strand" src="assets/pearl_strand.webp" width="420" height="418" alt="" aria-hidden="true">
+              <div class="cal-binder"><span>RQ &nbsp;&amp;&nbsp; ZM</span></div>
+              <div class="cal-pages">
+                <div class="cal-sheet cal-sheet--jan" data-cal-year="2027" data-cal-month="1" data-cal-target="17"></div>
+              </div>
+            </div>
+
+            <div class="cal-details" data-reveal>
+              <div class="cal-gregorian" dir="ltr">
+                Sunday, 17<sup>th</sup> January 2027
+              </div>
+              <div class="cal-info-grid" dir="ltr">
+                <div class="cal-info-item">
+                  <span class="cal-info-label">Time</span>
+                  <span class="cal-info-value">7:30 PM</span>
+                </div>
+                <div class="cal-info-item">
+                  <span class="cal-info-label">Venue</span>
+                  <span class="cal-info-value">SIYS Ground, Opp. T &amp; TV School,<br>Nanpura, Surat</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- STAGE 4 · THE ORIGINAL INVITATION CARD -->
-        <section class="sec sec--invitation" id="sacred-raza" aria-label="Wedding invitation card">
-          <figure class="actual-card-stage" id="main-invitation-card" data-reveal>
-            <div class="actual-card-glow" aria-hidden="true"></div>
-            <div class="actual-card-wrap">
-              <img class="actual-card-img" src="assets/main-card.png" width="658" height="1024" alt="Wedding Invitation of Qasim &amp; Amatullah and Ali Asghar &amp; Zainab on 26th January 2027 at H.K. Bethak 2nd floor, 8:00 p.m. onwards">
-              <span class="card-slot card-slot--gents" id="card-gents-count" aria-label="Invited Gents">2</span>
-              <span class="card-slot card-slot--ladies" id="card-ladies-count" aria-label="Invited Ladies">2</span>
-            </div>
-            <figcaption class="sr-only">
-              Alhamdulillah wash-Shukru li-Waliyihi. Wedding invitation from Badri and Sarolawala Family for Qasim with Amatullah and Ali Asghar with Zainab.
-              Date: 19 Shaban al-Karim 1448 H / Tuesday, 26th January 2027. Time: 8:00 p.m. onwards. Venue: H.K. Bethak, 2nd floor.
-            </figcaption>
-          </figure>
-        </section>
-
-        <!-- STAGE 5 · THE TWO BLESSING PHOTOGRAPHS -->
-        <section class="sec sec--couples" id="couples-gallery" aria-label="Moments of blessing photographs">
-          <header class="section-head" data-reveal>
-            <p class="section-eyebrow">Moments of Blessing</p>
-            <h2 class="section-title">With Aqa Maula’s <span>(T.U.S.)</span> Nazar Mubarak</h2>
-            <div class="ornament-rule" aria-hidden="true"><span></span><i>✿</i><span></span></div>
-          </header>
-
-          <div class="blessing-frames-grid">
-            <!-- Blessing Photo 1 -->
-            <figure class="blessing-frame blessing-frame--1" data-reveal>
-              <div class="blessing-frame__card">
-                <div class="blessing-frame__photo-box">
-                  <img src="assets/blessing-1.jpg" width="1024" height="682" alt="Nikah blessing moment with Syedna Mufaddal Saifuddin TUS" decoding="async">
-                </div>
-                <figcaption class="blessing-frame__caption">
-                  <span class="blessing-frame__tag">Misaaq &amp; Nikah Mubarak</span>
-                  <span class="blessing-frame__sub">Seeking lifelong barakah &amp; dua</span>
-                </figcaption>
-              </div>
-            </figure>
-
-            <!-- Blessing Photo 2 -->
-            <figure class="blessing-frame blessing-frame--2" data-reveal>
-              <div class="blessing-frame__card">
-                <div class="blessing-frame__photo-box">
-                  <img src="assets/blessing-2.jpg" width="1024" height="682" alt="Dast-bosi and Nikah blessing moment with Syedna Mufaddal Saifuddin TUS" decoding="async">
-                </div>
-                <figcaption class="blessing-frame__caption">
-                  <span class="blessing-frame__tag">Dast-Bosi &amp; Raza Mubarak</span>
-                  <span class="blessing-frame__sub">Shukr &amp; gratitude on this joyous occasion</span>
-                </figcaption>
-              </div>
-            </figure>
-          </div>
-        </section>
-      </div>
-
-      <!-- ── ZONE B: BRIGHT GOLD LINE-ART GARDEN (Save the Date + RSVP + Thank You) ── -->
-      <div class="garden-zone garden-zone--lineart" id="lineart-zone">
-        <div class="lineart-stage-wrap" aria-hidden="true">
-          <div class="lineart-stage">
-            <div class="lineart-sunbeam"></div>
-            <img class="lineart-bg-img" src="assets/garden-lineart-bg.png" width="1024" height="682" alt="">
-            <div class="lineart-lantern-glow"></div>
-            <div class="lineart-air-petals" id="lineart-petals"></div>
-          </div>
+        <!-- Personalized Guest Allocation from URL -->
+        <div class="guest-allocation-card" dir="rtl" data-reveal>
+          <p class="guest-salutation-line lisan-font">
+            <span class="alloc-line alloc-line--gents">آپ نا يهان مردو (<span class="guest-count" id="card-gents-count">2</span>)</span>
+            <span class="alloc-line alloc-line--ladies">انے بيراو  (<span class="guest-count" id="card-ladies-count">2</span>)</span>
+          </p>
+          <p class="guest-salutation-sub lisan-font">
+            مع الأكرام خوشي نا جمن نو اذن پيش كريے چھے
+          </p>
         </div>
 
-        <!-- STAGE 6 · SAVE THE DATE -->
-        <section class="sec sec--event" id="event">
-          <div class="garden-panel cal-shell" id="cal-shell" data-reveal>
-            <div class="cal-stage">
-              <p class="section-eyebrow">Save the Date</p>
-              <h2 class="cal-heading">January 2027</h2>
-              <p class="cal-sub lisan-font" dir="rtl">يوم الثلاثاء ١٩ شعبان الكريم ١٤٤٨ هـ</p>
+        <!-- Live Flip-Digit Countdown Timer -->
+        <div class="countdown" id="countdown">
+          <p class="countdown__title">Counting down to the auspicious celebration</p>
+          <div class="countdown__grid" data-reveal role="timer" aria-label="Countdown to wedding">
+            <div class="cd cd--flip"><span class="cd__num" id="cd-days">00</span><span class="cd__lbl">Days</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-hours">00</span><span class="cd__lbl">Hours</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-mins">00</span><span class="cd__lbl">Minutes</span></div>
+            <div class="cd cd--flip"><span class="cd__num" id="cd-secs">00</span><span class="cd__lbl">Seconds</span></div>
+          </div>
+        </div>
+      </section>
 
-              <div class="cal-card" id="cal-book" role="img" aria-label="Calendar for January 2027 highlighting January 26">
-                <div class="cal-card__top">
-                  <span>19 SHABAN 1448 H</span>
-                  <span aria-hidden="true">·</span>
-                  <span>26 JAN 2027</span>
-                </div>
-                <div class="cal-sheet cal-sheet--jan" data-cal-year="2027" data-cal-month="1" data-cal-target="26"></div>
+      <!-- Section: RSVP -->
+      <section class="sec sec--rsvp" id="rsvp">
+        <div class="panel panel--rsvp" data-frame>
+          <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
+
+          <h2 class="rsvp__title">RSVP</h2>
+
+          <div class="divider divider--sm" aria-hidden="true" data-reveal><span></span><i><span class="flower-mark" aria-hidden="true">✿</span></i><span></span></div>
+
+          <!-- RSVP Form -->
+          <form class="rsvp-form" id="rsvp-form">
+            <div class="form-group">
+              <label class="form-label" for="rsvp-name">Guest / Family Name</label>
+              <input type="text" id="rsvp-name" name="name" class="form-input" required placeholder="e.g. Murtaza Bhai & Family">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Will you be attending?</label>
+              <div class="attendance-radios">
+                <label class="radio-label">
+                  <input type="radio" name="attending" value="Yes" checked>
+                  <span class="radio-pill">
+                    <span class="radio-text">Attending with Joy</span>
+                    <span class="radio-ar lisan-font">قبول چھے</span>
+                  </span>
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="attending" value="No">
+                  <span class="radio-pill">
+                    <span class="radio-text">Regretfully Cannot</span>
+                    <span class="radio-ar lisan-font">معذرت</span>
+                  </span>
+                </label>
               </div>
+            </div>
 
-              <div class="cal-details">
-                <div class="cal-gregorian" dir="ltr">
-                  Tuesday, 26<sup>th</sup> January 2027
+            <!-- Stepper Counters -->
+            <div class="form-row" id="counters-row">
+              <div class="form-group col">
+                <label class="form-label" for="rsvp-gents">Gents</label>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-target="rsvp-gents" data-step="-1">−</button>
+                  <input type="number" id="rsvp-gents" name="gents" class="step-input" value="1" min="0" max="25">
+                  <button type="button" class="step-btn" data-target="rsvp-gents" data-step="1">+</button>
                 </div>
-                <div class="cal-info-grid" dir="ltr">
-                  <div class="cal-info-item">
-                    <span class="cal-info-label">Time</span>
-                    <span class="cal-info-value">8:00 p.m. onwards</span>
-                  </div>
-                  <div class="cal-info-item">
-                    <span class="cal-info-label">Venue</span>
-                    <span class="cal-info-value">H.K. Bethak, 2<sup>nd</sup> floor</span>
-                  </div>
-                </div>
-                <div class="cal-actions">
-                  <button type="button" class="btn btn--gold" id="btn-ics">Add to Calendar</button>
+              </div>
+              <div class="form-group col">
+                <label class="form-label" for="rsvp-ladies">Ladies</label>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-target="rsvp-ladies" data-step="-1">−</button>
+                  <input type="number" id="rsvp-ladies" name="ladies" class="step-input" value="1" min="0" max="25">
+                  <button type="button" class="step-btn" data-target="rsvp-ladies" data-step="1">+</button>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Live Flip-Digit Countdown Timer -->
-          <div class="countdown" id="countdown" data-reveal>
-            <p class="countdown__title">Counting down to the blessed celebration</p>
-            <div class="countdown__grid" role="timer" aria-label="Countdown to wedding">
-              <div class="cd cd--flip"><span class="cd__num" id="cd-days">00</span><span class="cd__lbl">Days</span></div>
-              <div class="cd cd--flip"><span class="cd__num" id="cd-hours">00</span><span class="cd__lbl">Hours</span></div>
-              <div class="cd cd--flip"><span class="cd__num" id="cd-mins">00</span><span class="cd__lbl">Minutes</span></div>
-              <div class="cd cd--flip"><span class="cd__num" id="cd-secs">00</span><span class="cd__lbl">Seconds</span></div>
+            <div class="form-group">
+              <label class="form-label" for="rsvp-message">Wishes or Dua (Optional)</label>
+              <textarea id="rsvp-message" name="message" class="form-textarea" rows="2" placeholder="Dua Mubarak & Best wishes..."></textarea>
             </div>
-          </div>
-        </section>
 
-        <!-- STAGE 7 · RSVP & FLORAL THANK YOU -->
-        <section class="sec sec--rsvp" id="rsvp">
-          <div class="garden-panel panel--rsvp" id="rsvp-card" data-reveal>
-            <p class="section-eyebrow">A Gracious Reply</p>
-            <h2 class="rsvp__title">RSVP</h2>
-            <p class="rsvp__subtitle">Kindly confirm your presence for Khushi nu Jaman</p>
-
-            <div class="ornament-rule ornament-rule--sm" aria-hidden="true"><span></span><i>✿</i><span></span></div>
-
-            <!-- RSVP Form -->
-            <form class="rsvp-form" id="rsvp-form">
-              <div class="form-group">
-                <label class="form-label" for="rsvp-name">Guest / Family Name</label>
-                <input type="text" id="rsvp-name" name="name" class="form-input" required placeholder="e.g. Murtaza Bhai &amp; Family">
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Will you be attending?</label>
-                <div class="attendance-radios">
-                  <label class="radio-label">
-                    <input type="radio" name="attending" value="Yes" checked>
-                    <span class="radio-pill">
-                      <span class="radio-text">Attending with Joy</span>
-                      <span class="radio-ar lisan-font">قبول چھے</span>
-                    </span>
-                  </label>
-                  <label class="radio-label">
-                    <input type="radio" name="attending" value="No">
-                    <span class="radio-pill">
-                      <span class="radio-text">Regretfully Cannot</span>
-                      <span class="radio-ar lisan-font">معذرت</span>
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Stepper Counters -->
-              <div class="form-row" id="counters-row">
-                <div class="form-group col">
-                  <label class="form-label" for="rsvp-gents">Gents</label>
-                  <div class="stepper">
-                    <button type="button" class="step-btn" data-target="rsvp-gents" data-step="-1" aria-label="Decrease gents">−</button>
-                    <input type="number" id="rsvp-gents" name="gents" class="step-input" value="1" min="0" max="25">
-                    <button type="button" class="step-btn" data-target="rsvp-gents" data-step="1" aria-label="Increase gents">+</button>
-                  </div>
-                </div>
-                <div class="form-group col">
-                  <label class="form-label" for="rsvp-ladies">Ladies</label>
-                  <div class="stepper">
-                    <button type="button" class="step-btn" data-target="rsvp-ladies" data-step="-1" aria-label="Decrease ladies">−</button>
-                    <input type="number" id="rsvp-ladies" name="ladies" class="step-input" value="1" min="0" max="25">
-                    <button type="button" class="step-btn" data-target="rsvp-ladies" data-step="1" aria-label="Increase ladies">+</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="rsvp-message">Wishes or Dua (Optional)</label>
-                <textarea id="rsvp-message" name="message" class="form-textarea" rows="2" placeholder="Dua Mubarak &amp; Best wishes..."></textarea>
-              </div>
-
-              <div class="rsvp-actions">
-                <button type="submit" class="btn btn--gold btn--block" id="rsvp-submit-btn">
-                  <span>Send RSVP</span>
-                </button>
-                <button type="button" class="btn btn--line btn--block" id="btn-epass">
-                  <span>Save my invite card</span>
-                </button>
-              </div>
-
-              <div id="rsvp-status" class="rsvp-status" role="status" hidden></div>
-            </form>
-
-            <!-- Floral Thank You View (Shown inside the same garden card after RSVP succeeds) -->
-            <div class="rsvp-thankyou" id="rsvp-thankyou-panel" hidden>
-              <div class="ty-badge" aria-hidden="true">✓</div>
-              <h3 class="ty-heading">Thank You!</h3>
-              <p class="ty-subtitle" id="ty-guest-summary">Your gracious reply has been received.</p>
-              <p class="ty-note">With warm regards &amp; duas from the Badri &amp; Sarolawala Family.</p>
-              <button type="button" class="btn btn--line ty-edit-btn" id="btn-edit-rsvp">Update RSVP</button>
+            <div class="rsvp-actions">
+              <button type="submit" class="btn btn--gold btn--block" id="rsvp-submit-btn">
+                <span>Save my RSVP</span>
+              </button>
             </div>
-          </div>
-        </section>
 
-        <!-- Closing Footer -->
-        <footer class="foot">
-          <div class="foot__mono">19 SHABAN AL-KARIM 1448 H</div>
-          <p class="foot__line">Badri &amp; Sarolawala Family · Tuesday, 26<sup>th</sup> January 2027 · 8:00 p.m. onwards · H.K. Bethak, 2<sup>nd</sup> floor</p>
-          <p class="foot__credit">Designed &amp; Developed by <a class="foot__credit-link" href="https://wa.me/917600125379" target="_blank" rel="noopener noreferrer">Qubix Digital</a></p>
-        </footer>
-      </div>
+            <div id="rsvp-status" class="rsvp-status" hidden></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section: Hosts & Family Blessings -->
+      <section class="sec sec--hosts" id="hosts">
+        <div class="panel panel--hosts" data-frame>
+          <svg class="frame" aria-hidden="true" focusable="false"><path class="frame__path"/><path class="frame__path"/></svg>
+
+          <h2 class="hosts__title lisan-font" id="hosts-title" dir="rtl">عبيد سيدنا <sup class="honorific" dir="rtl">ط ع</sup> وامائه</h2>
+          <div class="divider divider--sm" aria-hidden="true" data-reveal><span></span><i><span class="flower-mark" aria-hidden="true">✿</span></i><span></span></div>
+
+          <div class="hosts__cols lisan-font" data-reveal dir="rtl">
+            <p class="wipe-line hosts__name-line" dir="ltr">Burhanuddin M. Mukarrambhai<br>Mrs. Yakuta Shabbir Kagdi &amp; Granddaughter Munira<br>Mrs. Zainab Murtaza Contractor<br>Mrs. Batul Mustafa Kubbawala</p>
+            <p class="wipe-line hosts__blessing-line" dir="ltr">Rangwala &amp; Janodwala Family, Relatives &amp; Friends</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing Footer -->
+      <footer class="foot">
+        <div class="foot__lake" aria-hidden="true"></div>
+        <div class="foot__mono">RQ &nbsp;·&nbsp; ZM</div>
+        <p class="foot__line">Dr. Rabab &amp; Quaidjohar · Zainab &amp; Mustafa · Sunday, 17th January 2027 · SIYS Ground, Surat</p>
+        <p class="foot__credit">Designed &amp; Developed by <a class="foot__credit-link" href="https://wa.me/917600125379" target="_blank" rel="noopener noreferrer">Qubix Digital</a></p>
+      </footer>
+
     </div>
   </main>
 
   <!-- Scripts -->
+  
   <script src="js/reveal.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/garden-scroll.js"></script>
+<script src="js/curtain.js"></script>
 </body>
 </html>

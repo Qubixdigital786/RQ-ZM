@@ -164,17 +164,33 @@
       applyFrameProgress(f, reduced ? 1 : Math.max(0, f.progress));
     }
 
+    const envShell = document.getElementById('envelope-stage');
+    const envStage = envShell ? envShell.querySelector('.env-stage') : null;
     const calShell = document.getElementById('cal-shell');
     const calStage = calShell ? calShell.querySelector('.cal-stage') : null;
 
     function updateStoryScrollProgress(vh) {
+      if (envShell && envStage) {
+        let envP = 1;
+        if (!reduced) {
+          const rect = envShell.getBoundingClientRect();
+          const maxScroll = Math.max(140, envShell.offsetHeight - envStage.offsetHeight);
+          const start = vh * 0.25;
+          envP = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.6)));
+        }
+        envShell.style.setProperty('--env-p', envP.toFixed(3));
+        if (envP >= 0.35) envShell.classList.add('is-couples-visible');
+        else if (envP < 0.08) envShell.classList.remove('is-couples-visible');
+      }
+
       if (calShell && calStage) {
         let heartP = 1;
         if (!reduced) {
           const rect = calShell.getBoundingClientRect();
-          const start = vh * 0.88;
-          const span = Math.max(180, vh * 0.48);
-          heartP = Math.max(0, Math.min(1, (start - rect.top) / span));
+          const maxScroll = Math.max(120, calShell.offsetHeight - calStage.offsetHeight);
+          const start = vh * 0.42;
+          const p = Math.max(0, Math.min(1, (start - rect.top) / (maxScroll + start * 0.45)));
+          heartP = Math.max(0, Math.min(1, (p - 0.08) / 0.72));
         }
         calShell.style.setProperty('--heart-p', heartP.toFixed(3));
       }
@@ -251,6 +267,30 @@
     targets.forEach((t) => io.observe(t));
   }
 
+  function setupPetals() {
+    const details = document.getElementById('invitation-details');
+    if (!details || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (details.querySelector('.petal-rain')) return;
+
+    const field = document.createElement('div');
+    field.className = 'petal-rain';
+    field.setAttribute('aria-hidden', 'true');
+
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('i');
+      const w = 10 + (i % 4) * 2;
+      p.style.setProperty('--px', `${(i * 37 + 5) % 96}%`);
+      p.style.setProperty('--pw', `${w}px`);
+      p.style.setProperty('--ph', `${Math.round(w * 1.42)}px`);
+      p.style.setProperty('--pd', `${10.5 + (i % 5) * 1.6}s`);
+      p.style.setProperty('--pdelay', `${-(i * 0.95).toFixed(2)}s`);
+      p.style.setProperty('--psway', `${(i % 2 === 0 ? 1 : -1) * (28 + (i % 4) * 12)}px`);
+      field.appendChild(p);
+    }
+    details.prepend(field);
+  }
+
   function buildCalendarSheets() {
     const sheets = document.querySelectorAll('.cal-sheet[data-cal-year][data-cal-month]');
     if (!sheets.length) return;
@@ -309,5 +349,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     buildCalendarSheets();
     setupFrames();
+    setupPetals();
   });
 })();
