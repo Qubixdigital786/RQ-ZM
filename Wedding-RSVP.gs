@@ -77,7 +77,7 @@ function publicSiteOrigin(value) {
 // Paste into Code.gs in the wedding spreadsheet. See SETUP at the end.
 const WEDDING = {
   book: '1YYw743wlpqMC51LZeq349Gia0wmdMmLfJLasjW9QPI8',
-  siteUrl: 'https://qusai-zainab.vercel.app', // Wedding Website URL (or localhost:3000)
+  siteUrl: 'https://rq-zm.vercel.app', // Wedding Website URL
   artwork: '1Qa5k7v6zF4w87gLEiD_CVNalq_cDAj9t',
   gateway: 'http://72.60.96.183:2886',
   instance: 'e602dbbd-ac7e-42db-81f5-0a18bd7cb75f',
@@ -253,11 +253,9 @@ function text_(value, limit, required) {
 }
 
 function phone_(value) {
-  let n = String(value || '').replace(/[\s()-]/g, '');
-  if (/^[6-9]\d{9}$/.test(n)) n = '91' + n;
-  n = n.replace(/^\+/, '');
-  if (!/^[1-9]\d{7,14}$/.test(n)) throw Error('Enter a valid WhatsApp number with country code (e.g. +91 9876543210).');
-  return '+' + n;
+  const list = phones_(value);
+  if (!list.length) throw Error('Enter at least one valid WhatsApp number with country code (e.g. +91 9876543210).');
+  return list.join(', ');
 }
 
 function writeRow_(sheet, index, row) {
@@ -395,15 +393,19 @@ function addMessage_(row, type, text, suffix) {
 function createWeddingInviteDirect(details) {
   const name = text_(details.name, 100, true);
   const phone = phone_(details.phone);
+  const phoneList = phones_(phone);
   const g = number_(details.g);
   const l = number_(details.l);
   if (!(g + l)) throw Error('Invite at least one person.');
+  const eventsVal = details.events ? (typeof details.events === 'string' ? details.events : JSON.stringify(details.events)) : '';
+  const remarksVal = String(details.remarks || '').trim().slice(0, 300);
 
   const siteUrlParam = (details.siteUrl || '').trim();
   return withLock_(() => {
     const sheet = tab_();
+    ensureExtraColumns_(sheet);
     const records = sheet.getDataRange().getValues();
-    const oldIndex = records.slice(1).findIndex(r => String(r[COL.phone]) === phone);
+    const oldIndex = records.slice(1).findIndex(r => phones_(r[COL.phone]).some(p => phoneList.indexOf(p) !== -1));
     if (oldIndex !== -1) {
       if (details.importOnly) {
         const token = records[oldIndex + 1][COL.token];
@@ -411,48 +413,53 @@ function createWeddingInviteDirect(details) {
       }
       const idx = oldIndex + 2;
       const row = records[oldIndex + 1];
+      while (row.length < 20) row.push('');
       row[COL.name] = name;
+      row[COL.phone] = phone;
       row[COL.g] = g;
       row[COL.l] = l;
+      if (eventsVal) row[18] = eventsVal;
+      if (remarksVal) row[19] = remarksVal;
       row[COL.updated] = nowText_();
       const token = row[COL.token];
       const url = link_(token, name, siteUrlParam);
       if (details.skipWhatsApp) {
-        row[COL.sent] = 'Sent';
-        writeRow_(sheet, idx, row);
-        return { url, token, status: 'Pending', updated: true, skipWhatsAppAck: true };
+        writeExtendedRow_(sheet, idx, row);
+        return { url, token, status: 'Saved', updated: true, skipWhatsAppAck: true };
       }
-      const inviteMsg = invitationText(name, g, l, url);
+      const inviteMsg = humanInviteText_(row, siteUrlParam);
       try {
-        sendSingleMessage_(phone, inviteMsg);
-        row[COL.sent] = 'Sent';
+        const rc = sendAllPhones_(phone, inviteMsg);
+        row[COL.sent] = (rc >= 200 && rc < 300) ? ('Sent (' + nowText_() + ')') : 'Failed';
       } catch (_) { row[COL.sent] = 'Failed'; }
-      writeRow_(sheet, idx, row);
+      writeExtendedRow_(sheet, idx, row);
       return { url, token, status: row[COL.sent], updated: true };
     }
 
     const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     const url = link_(token, name, siteUrlParam);
-    const row = [name, phone, g, l, 'Pending', '', '', '', '', nowText_(), '', '', '', token, 0, '[]', '', ''];
+    const row = [name, phone, g, l, 'Pending', '', '', '', '', nowText_(), '', '', '', token, 0, '[]', '', '', eventsVal, remarksVal];
 
     if (details.skipWhatsApp) {
-      row[COL.sent] = 'Sent';
-      writeRow_(sheet, sheet.getLastRow() + 1, row);
-      return { url, token, status: 'Pending', skipWhatsAppAck: true };
+      writeExtendedRow_(sheet, sheet.getLastRow() + 1, row);
+      return { url, token, status: 'Saved', skipWhatsAppAck: true };
     }
 
-    const inviteMsg = invitationText(name, g, l, url);
+    const inviteMsg = humanInviteText_(row, siteUrlParam);
 
     addMessage_(row, 'sent', inviteMsg, 'invite');
-    writeRow_(sheet, sheet.getLastRow() + 1, row);
+    writeExtendedRow_(sheet, sheet.getLastRow() + 1, row);
 
-    // Attempt instant dispatch
+    // Attempt instant dispatch across all numbers of guest
     try {
-      sendSingleMessage_(phone, inviteMsg);
-      row[COL.sent] = 'Sent';
-      row[COL.queue] = '[]';
-      writeRow_(sheet, sheet.getLastRow(), row);
-      return { url, token, status: 'Sent via WhatsApp' };
+      const rc = sendAllPhones_(phone, inviteMsg);
+      if (rc >= 200 && rc < 300) {
+        row[COL.sent] = 'Sent (' + nowText_() + ')';
+        row[COL.queue] = '[]';
+        writeExtendedRow_(sheet, sheet.getLastRow(), row);
+        return { url, token, status: 'Sent via WhatsApp' };
+      }
+      return { url, token, status: 'Queued (Trigger will send)' };
     } catch (e) {
       return { url, token, status: 'Queued (Trigger will send)' };
     }
@@ -615,12 +622,13 @@ function editGuestRecord_(data) {
   if (!token) throw Error('Guest token is required.');
   return withLock_(() => {
     const sheet = tab_();
+    ensureExtraColumns_(sheet);
     const { idx, row } = locate_(sheet, token);
     if (typeof data.name === 'string' && data.name.trim()) {
       row[COL.name] = text_(data.name, 100, true);
     }
     if (data.phone) {
-      row[COL.phone] = phone_(data.phone);
+      row[COL.phone] = phones_(data.phone).join(', ') || phone_(data.phone);
     }
     if (data.g !== undefined && data.g !== null && data.g !== '') {
       row[COL.g] = number_(parseInt(data.g, 10));
@@ -634,14 +642,20 @@ function editGuestRecord_(data) {
     if (typeof data.attended === 'boolean') {
       row[COL.attended] = data.attended ? 'Yes' : '';
     }
+    if (data.events !== undefined) {
+      row[18] = typeof data.events === 'string' ? data.events : JSON.stringify(data.events || []);
+    }
+    if (data.remarks !== undefined) {
+      row[19] = String(data.remarks || '').trim().slice(0, 300);
+    }
     row[COL.updated] = nowText_();
-    writeRow_(sheet, idx, row);
+    writeExtendedRow_(sheet, idx, row);
 
     if (data.attended === true && inPostWeddingThanks_(new Date()) && !String(row[COL.postThanked] || '').startsWith('Sent') && row[COL.phone]) {
       try {
-        sendSingleMessage_(row[COL.phone], postWeddingThankYouText(row[COL.name]));
+        sendAllPhones_(row[COL.phone], postWeddingThankYouText(row[COL.name]));
         row[COL.postThanked] = 'Sent (' + nowText_() + ')';
-        writeRow_(sheet, idx, row);
+        writeExtendedRow_(sheet, idx, row);
       } catch (_) {}
     }
 
@@ -654,6 +668,8 @@ function editGuestRecord_(data) {
         phone: row[COL.phone],
         gentsAllocated: Number(row[COL.g]) || 0,
         ladiesAllocated: Number(row[COL.l]) || 0,
+        events: parseEventsCell_(row[18]),
+        remarks: String(row[19] || ''),
         attended: row[COL.attended] === 'Yes',
         postWeddingThankYouSent: String(row[COL.postThanked] || '').startsWith('Sent')
       }
@@ -661,61 +677,247 @@ function editGuestRecord_(data) {
   });
 }
 
+function phones_(value) {
+  const parts = String(value || '').split(/[\n,;|\/]+/);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    let raw = String(parts[i] || '').trim().replace(/^'(?=\+?\d)/, '');
+    if (!raw) continue;
+    if (/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(raw)) {
+      const n = Number(raw);
+      if (isFinite(n) && n > 0) raw = String(Math.round(n));
+    }
+    const compact = raw.replace(/[\s().-]/g, '');
+    let normalized = '';
+    if (/^0[6-9]\d{9}$/.test(compact)) normalized = '+91' + compact.slice(1);
+    else if (/^[6-9]\d{9}$/.test(compact)) normalized = '+91' + compact;
+    else {
+      const wc = compact.replace(/^00/, '+');
+      const dig = wc.replace(/[^\d]/g, '');
+      if (/^91[6-9]\d{9}$/.test(dig)) normalized = '+' + dig;
+      else if (/^\+?[1-9]\d{7,14}$/.test(wc)) normalized = '+' + dig;
+    }
+    if (normalized && out.indexOf(normalized) === -1) out.push(normalized);
+  }
+  return out;
+}
+
+function pickVariant_(seed, list) {
+  if (!list || !list.length) return '';
+  let h = 0;
+  const s = String(seed || '');
+  for (let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+  return list[h % list.length];
+}
+
+function parseEventsCell_(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (s.charAt(0) === '[') {
+    try { return JSON.parse(s); } catch (_) { return s; }
+  }
+  return s;
+}
+
+function formatEventDetailsBlock_(gents, ladies, eventsVal, remarksVal) {
+  const lines = [];
+  const parsed = parseEventsCell_(eventsVal);
+  if (Array.isArray(parsed) && parsed.length) {
+    lines.push('Functions Invited:');
+    for (let i = 0; i < parsed.length; i++) {
+      const ev = parsed[i];
+      if (!ev || !ev.name) continue;
+      const g = Math.max(0, parseInt(ev.gents || 0, 10) || 0);
+      const l = Math.max(0, parseInt(ev.ladies || 0, 10) || 0);
+      const p = [];
+      if (g > 0) p.push(g + (g === 1 ? ' Gent' : ' Gents'));
+      if (l > 0) p.push(l + (l === 1 ? ' Lady' : ' Ladies'));
+      lines.push('• ' + ev.name + (p.length ? ': ' + p.join(' & ') : ''));
+    }
+  } else if (typeof parsed === 'string' && parsed) {
+    lines.push('Functions Invited: ' + parsed);
+  } else {
+    const g = Math.max(0, parseInt(gents || 0, 10) || 0);
+    const l = Math.max(0, parseInt(ladies || 0, 10) || 0);
+    const p = [];
+    if (g > 0) p.push(g + (g === 1 ? ' Gent' : ' Gents'));
+    if (l > 0) p.push(l + (l === 1 ? ' Lady' : ' Ladies'));
+    if (p.length) lines.push('Invited Count: ' + p.join(' & '));
+  }
+  const rem = String(remarksVal || '').trim();
+  if (rem) lines.push('Note: ' + rem);
+  return lines.join('\n');
+}
+
+function humanReminderText_(row, slotId, customNote) {
+  const name = String(row[COL.name] || 'Honoured Guest').trim();
+  const seed = name + ':' + (slotId || 'rem');
+  const op = pickVariant_(seed + ':op', [
+    'Assalamu Alaikum ' + name + ',',
+    'Baad Afzalus Salam ' + name + ',',
+    'Warm greetings ' + name + ','
+  ]);
+  const body = pickVariant_(seed + ':body', [
+    'Just a gentle and affectionate reminder from our family regarding the upcoming wedding celebration of *Dr. Rabab & Quaidjohar · Zainab & Mustafa* on *Sunday, 17th January 2027* at *7:30 PM*.',
+    'We are eagerly counting down the days to celebrate the wedding of *Dr. Rabab & Quaidjohar · Zainab & Mustafa* on *Sunday, 17th January 2027* (7:30 PM) at *SIYS Ground, Opp. T & TV School, Nanpura, Surat*.',
+    'Writing with a warm Save-the-Date reminder for the wedding ceremony of *Dr. Rabab & Quaidjohar · Zainab & Mustafa* on *Sunday, 17th January 2027* at *SIYS Ground, Nanpura, Surat*. We truly look forward to having you with us.'
+  ]);
+  const extra = formatEventDetailsBlock_(row[COL.g], row[COL.l], row[18], row[19]);
+  const note = String(customNote || '').trim();
+  const linkUrl = 'https://rq-zm.vercel.app/?invite=' + encodeURIComponent(row[COL.token]);
+  const cls = pickVariant_(seed + ':cls', [
+    'With warm regards & duas,\n*Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family*',
+    'See you soon, InshaAllah!\n*Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family*',
+    'Warmly,\n*Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family*'
+  ]);
+  return [
+    op, '', body, '',
+    'Venue: *SIYS Ground, Opp. T & TV School, Nanpura, Surat*',
+    extra ? '\n' + extra : '',
+    note ? '\n' + note : '',
+    '\nKindly confirm or view your card anytime here:\n' + linkUrl,
+    '', cls
+  ].filter(Boolean).join('\n');
+}
+
+function humanInviteText_(row, baseUrl) {
+  const name = String(row[COL.name] || 'Honoured Guest').trim();
+  const site = baseUrl || 'https://rq-zm.vercel.app';
+  const url = String(site).replace(/\/+$/, '') + '/?invite=' + encodeURIComponent(row[COL.token]);
+  const seed = name + ':' + url;
+  const intro = pickVariant_(seed + ':inv', [
+    'With immense joy and gratitude, *Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family* cordially invite you to grace the wedding ceremony of:',
+    '*Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family* warmly request the honour of your presence and prayers at the wedding celebration of:',
+    'With joyful hearts, *Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family* invite you and your family to celebrate the blessed union of:'
+  ]);
+  const block = formatEventDetailsBlock_(row[COL.g], row[COL.l], row[18], row[19]);
+  return [
+    'Baad Afzalus Salam ' + name + ',', '',
+    intro, '',
+    '*Dr. Rabab & Quaidjohar · Zainab & Mustafa*\n*Date:* Sunday, 17th January 2027 (10th Shaban-ul-Kareem 1448 AH)\n*Time:* 7:30 PM\n*Venue:* SIYS Ground, Opp. T & TV School, Nanpura, Surat',
+    block ? '\n' + block : '', '',
+    'Kindly open your personal invitation card & confirm your RSVP here:\n' + url, '',
+    'With warm regards & duas,\n*Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family*'
+  ].filter(Boolean).join('\n');
+}
+
+function ensureExtraColumns_(sheet) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 20) {
+    sheet.getRange(1, 19).setValue('Functions Invited').setBackground('#512b48').setFontColor('#ffffff').setFontWeight('bold');
+    sheet.getRange(1, 20).setValue('Remarks').setBackground('#512b48').setFontColor('#ffffff').setFontWeight('bold');
+  }
+}
+
+function writeExtendedRow_(sheet, idx, row) {
+  while (row.length < 20) row.push('');
+  sheet.getRange(idx, 1, 1, 20).setValues([row.slice(0, 20)]);
+}
+
+function sendAllPhones_(rawPhones, text) {
+  const list = phones_(rawPhones);
+  if (!list.length) return 400;
+  let lastCode = 200;
+  let anySent = false;
+  for (let i = 0; i < list.length; i++) {
+    if (i > 0) Utilities.sleep(2500 + Math.floor(Math.random() * 1800));
+    lastCode = sendSingleMessage_(list[i], text);
+    if (lastCode >= 200 && lastCode < 300) anySent = true;
+    if (lastCode === 403 || lastCode === 409 || lastCode === 429) return lastCode;
+  }
+  return anySent ? 200 : lastCode;
+}
+
+function ensureReminderTrigger_() {
+  try {
+    const triggers = ScriptApp.getProjectTriggers();
+    const exists = triggers.some(t => t.getHandlerFunction() === 'processWeddingMessages_');
+    if (!exists) {
+      ScriptApp.newTrigger('processWeddingMessages_').timeBased().everyMinutes(5).create();
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function getSchedule_() {
   const props = PropertiesService.getScriptProperties();
+  const h = Number(props.getProperty('SEND_HOUR') || 10);
+  const pad2 = n => (n < 10 ? '0' : '') + n;
+  let hasTrigger = false;
+  try { hasTrigger = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'processWeddingMessages_'); } catch (_) {}
   return {
     weddingDate: props.getProperty('WEDDING_DATE') || WEDDING.day,
     reminder1Date: props.getProperty('REMINDER_1_DATE') || '2026-12-29',
+    reminder1Time: props.getProperty('REMINDER_1_TIME') || (pad2(h) + ':30'),
+    reminder1Target: props.getProperty('REMINDER_1_TARGET') || 'all',
     reminder2Date: props.getProperty('REMINDER_2_DATE') || '2027-01-10',
+    reminder2Time: props.getProperty('REMINDER_2_TIME') || (pad2(h) + ':30'),
+    reminder2Target: props.getProperty('REMINDER_2_TARGET') || 'pending',
     thankYouDate: props.getProperty('THANK_YOU_DATE') || '2027-01-18',
-    sendHour: Number(props.getProperty('SEND_HOUR') || 9),
-    autoThankConfirmed: props.getProperty('AUTO_THANK_CONFIRMED') === 'true'
+    thankYouTime: props.getProperty('THANK_YOU_TIME') || (pad2(h) + ':00'),
+    sendHour: h,
+    autoThankConfirmed: props.getProperty('AUTO_THANK_CONFIRMED') === 'true',
+    reminderNote: props.getProperty('REMINDER_NOTE') || '',
+    triggerActive: hasTrigger
   };
 }
 
 function saveSchedule_(data) {
   const props = PropertiesService.getScriptProperties();
   const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
+  const isTime = s => /^\d{2}:\d{2}$/.test(String(s || '').trim());
   if (isDate(data.reminder1Date)) props.setProperty('REMINDER_1_DATE', String(data.reminder1Date).trim());
+  if (isTime(data.reminder1Time)) props.setProperty('REMINDER_1_TIME', String(data.reminder1Time).trim());
+  if (['all', 'pending', 'confirmed'].indexOf(data.reminder1Target) !== -1) props.setProperty('REMINDER_1_TARGET', data.reminder1Target);
   if (isDate(data.reminder2Date)) props.setProperty('REMINDER_2_DATE', String(data.reminder2Date).trim());
+  if (isTime(data.reminder2Time)) props.setProperty('REMINDER_2_TIME', String(data.reminder2Time).trim());
+  if (['all', 'pending', 'confirmed'].indexOf(data.reminder2Target) !== -1) props.setProperty('REMINDER_2_TARGET', data.reminder2Target);
   if (isDate(data.thankYouDate)) props.setProperty('THANK_YOU_DATE', String(data.thankYouDate).trim());
+  if (isTime(data.thankYouTime)) props.setProperty('THANK_YOU_TIME', String(data.thankYouTime).trim());
   if (data.sendHour !== undefined && !isNaN(Number(data.sendHour))) {
     props.setProperty('SEND_HOUR', String(Math.max(0, Math.min(23, Number(data.sendHour)))));
   }
   if (typeof data.autoThankConfirmed === 'boolean' || data.autoThankConfirmed === 'true' || data.autoThankConfirmed === 'false') {
     props.setProperty('AUTO_THANK_CONFIRMED', String(data.autoThankConfirmed === true || data.autoThankConfirmed === 'true'));
   }
+  if (typeof data.reminderNote === 'string') {
+    props.setProperty('REMINDER_NOTE', String(data.reminderNote).trim().slice(0, 400));
+  }
+  ensureReminderTrigger_();
   return { success: true, schedule: getSchedule_() };
 }
 
 function inMorning_(date) {
   const sched = getSchedule_();
-  const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH');
+  const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH:mm');
   const today = stamp.slice(0, 10);
-  const hour = +stamp.slice(-2);
-  return (today >= sched.reminder1Date && today <= sched.weddingDate && hour >= sched.sendHour);
+  const hm = stamp.slice(-5);
+  return (today >= sched.reminder1Date && today <= sched.weddingDate && hm >= (sched.reminder1Time || '09:00'));
 }
 
 function inPostWeddingThanks_(date) {
   const sched = getSchedule_();
-  const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH');
+  const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH:mm');
   const today = stamp.slice(0, 10);
-  const hour = +stamp.slice(-2);
-  return today > sched.thankYouDate || (today === sched.thankYouDate && hour >= sched.sendHour);
+  const hm = stamp.slice(-5);
+  return today > sched.thankYouDate || (today === sched.thankYouDate && hm >= (sched.thankYouTime || '09:00'));
 }
 
 function processWeddingMessages_() {
   withLock_(() => {
     const end = Date.now() + 220000;
     const sheet = tab_();
+    ensureExtraColumns_(sheet);
     const date = new Date();
     const sched = getSchedule_();
-    const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH');
+    const stamp = Utilities.formatDate(date, WEDDING.zone, 'yyyy-MM-dd HH:mm');
     const today = stamp.slice(0, 10);
-    const hour = +stamp.slice(-2);
+    const hm = stamp.slice(-5);
 
-    const isR1Active = today >= sched.reminder1Date && today < sched.reminder2Date && hour >= sched.sendHour;
-    const isR2Active = today >= sched.reminder2Date && today <= sched.weddingDate && hour >= sched.sendHour;
+    const isR1Active = today >= sched.reminder1Date && today < sched.reminder2Date && (today > sched.reminder1Date || hm >= (sched.reminder1Time || '09:00'));
+    const isR2Active = today >= sched.reminder2Date && today <= sched.weddingDate && (today > sched.reminder2Date || hm >= (sched.reminder2Time || '09:00'));
     const isPostThanks = inPostWeddingThanks_(date);
 
     const records = sheet.getDataRange().getValues();
@@ -727,7 +929,6 @@ function processWeddingMessages_() {
       if (!row[COL.token]) continue;
       let dirty = false;
 
-      // Discard stale reply jobs if confirmation was already sent via Vercel API
       let queue = [];
       try { queue = JSON.parse(row[COL.queue] || '[]'); } catch (_) { queue = []; }
       if (queue.length && String(row[COL.thanked] || '').startsWith('Sent')) {
@@ -740,23 +941,30 @@ function processWeddingMessages_() {
       }
 
       const remStatus = String(row[COL.reminded] || '');
-      if (row[COL.attending] === 'Yes' && row[COL.phone]) {
-        if (isR1Active && !remStatus.includes('R1') && !remStatus.startsWith('Sent')) {
+      const hasPhones = phones_(row[COL.phone]).length > 0;
+      const isDeclined = row[COL.attending] === 'No' || String(row[COL.attending] || '').indexOf('معذرت') !== -1;
+      const isConfirmed = row[COL.attending] === 'Yes' || String(row[COL.attending] || '').indexOf('قبول') !== -1;
+      const isPending = !isDeclined && !isConfirmed;
+
+      const matchesTarget = mode => (mode === 'all') || (mode === 'pending' && isPending) || (mode !== 'pending' && mode !== 'all' && isConfirmed);
+
+      if (hasPhones && !isDeclined) {
+        if (isR1Active && matchesTarget(sched.reminder1Target || 'all') && !remStatus.includes('R1') && !remStatus.startsWith('Sent')) {
           row[COL.queue] = JSON.stringify(queue);
-          addMessage_(row, 'reminded', reminderText(row[COL.name]), 'r1');
+          addMessage_(row, 'reminded', humanReminderText_(row, 'r1-' + sched.reminder1Date, sched.reminderNote), 'r1');
           queue = JSON.parse(row[COL.queue] || '[]');
           dirty = true;
-        } else if (isR2Active && !remStatus.includes('R2')) {
+        } else if (isR2Active && matchesTarget(sched.reminder2Target || 'pending') && !remStatus.includes('R2')) {
           row[COL.queue] = JSON.stringify(queue);
-          addMessage_(row, 'reminded', reminderText(row[COL.name]), 'r2');
+          addMessage_(row, 'reminded', humanReminderText_(row, 'r2-' + sched.reminder2Date, sched.reminderNote), 'r2');
           queue = JSON.parse(row[COL.queue] || '[]');
           dirty = true;
         }
       }
 
       const postStatus = String(row[COL.postThanked] || '');
-      const eligibleThanks = (row[COL.attended] === 'Yes' || row[COL.attended] === true || (sched.autoThankConfirmed && row[COL.attending] === 'Yes'));
-      if (isPostThanks && eligibleThanks && !postStatus.startsWith('Sent') && row[COL.phone]) {
+      const eligibleThanks = (row[COL.attended] === 'Yes' || row[COL.attended] === true || (sched.autoThankConfirmed && isConfirmed));
+      if (isPostThanks && eligibleThanks && !postStatus.startsWith('Sent') && hasPhones) {
         row[COL.queue] = JSON.stringify(queue);
         addMessage_(row, 'postThanked', postWeddingThankYouText(row[COL.name]), 'wedding-thanks');
         queue = JSON.parse(row[COL.queue] || '[]');
@@ -764,20 +972,20 @@ function processWeddingMessages_() {
       }
 
       if (!queue.length) {
-        if (dirty) writeRow_(sheet, i + 1, row);
+        if (dirty) writeExtendedRow_(sheet, i + 1, row);
         continue;
       }
 
       const job = queue[0];
       try {
-        if (sentThisRun > 0) Utilities.sleep(4500 + Math.floor(Math.random() * 3500));
+        if (sentThisRun > 0) Utilities.sleep(5500 + Math.floor(Math.random() * 4500));
         const currentMessages = {
-          sent: () => invitationText(row[COL.name], row[COL.g], row[COL.l], link_(row[COL.token])),
-          thanked: () => thankYouText(row[COL.reply] || row[COL.name], row[COL.attending] === 'Yes', row[COL.rg], row[COL.rl]),
-          reminded: () => reminderText(row[COL.name]),
+          sent: () => humanInviteText_(row, PropertiesService.getScriptProperties().getProperty('WEDDING_SITE_URL') || 'https://rq-zm.vercel.app'),
+          thanked: () => thankYouText(row[COL.reply] || row[COL.name], isConfirmed, row[COL.rg], row[COL.rl]),
+          reminded: () => humanReminderText_(row, job.id || 'rem', sched.reminderNote),
           postThanked: () => postWeddingThankYouText(row[COL.name])
         };
-        const resCode = sendSingleMessage_(row[COL.phone], currentMessages[job.type]());
+        const resCode = sendAllPhones_(row[COL.phone], currentMessages[job.type]());
         if (resCode >= 200 && resCode < 300) {
           queue.shift();
           sentThisRun++;
@@ -788,6 +996,11 @@ function processWeddingMessages_() {
           } else {
             row[COL[job.type]] = 'Sent (' + nowText_() + ')';
           }
+        } else if (resCode === 403 || resCode === 409 || resCode === 429) {
+          row[COL[job.type]] = 'Paused (WA limit/disconnect HTTP ' + resCode + ')';
+          row[COL.queue] = JSON.stringify(queue);
+          writeExtendedRow_(sheet, i + 1, row);
+          break;
         } else {
           job.tries = (job.tries || 0) + 1;
           row[COL[job.type]] = 'Retry pending (HTTP ' + resCode + ')';
@@ -798,7 +1011,7 @@ function processWeddingMessages_() {
       }
 
       row[COL.queue] = JSON.stringify(queue);
-      writeRow_(sheet, i + 1, row);
+      writeExtendedRow_(sheet, i + 1, row);
     }
   });
 }
@@ -817,10 +1030,12 @@ function doPost(e) {
     if (data.action === 'create_invite') {
       const result = createWeddingInviteDirect({
         name: data.name,
-        phone: data.phone,
+        phone: phones_(data.phone).join(', ') || data.phone,
         g: parseInt(data.g ?? data.gents ?? 2, 10),
         l: parseInt(data.l ?? data.ladies ?? 2, 10),
-        siteUrl: data.siteUrl || data.site_url || '',
+        events: data.events || '',
+        remarks: data.remarks || '',
+        siteUrl: data.siteUrl || data.site_url || 'https://rq-zm.vercel.app',
         importOnly: data.importOnly === true,
         skipWhatsApp: Boolean(data.skipWhatsApp)
       });
@@ -851,29 +1066,39 @@ function doPost(e) {
       return output({ success: false, error: 'Guest not found' });
     }
 
-    // Action 3: Send WhatsApp invite
-    if (data.action === 'send_invite') {
+    // Action 3: Send WhatsApp invite or acknowledge
+    if (data.action === 'send_invite' || data.action === 'mark_invite_sent') {
       const token = data.token || data.id;
       const sheet = tab_();
       const { idx, row } = locate_(sheet, token);
-      if (data.skipWhatsApp) {
-        row[COL.sent] = 'Sent';
-        writeRow_(sheet, idx, row);
+      if (data.skipWhatsApp || data.action === 'mark_invite_sent') {
+        row[COL.sent] = 'Sent (' + nowText_() + ')';
+        writeExtendedRow_(sheet, idx, row);
         return output({ success: true, status: 'Sent', skipWhatsAppAck: true });
       }
-      const url = link_(row[COL.token], row[COL.name], data.siteUrl || '');
-      const g = row[COL.g];
-      const l = row[COL.l];
-      const inviteMsg = invitationText(row[COL.name], g, l, url);
-
+      const inviteMsg = humanInviteText_(row, data.siteUrl || 'https://rq-zm.vercel.app');
       try {
-        sendSingleMessage_(row[COL.phone], inviteMsg);
-        row[COL.sent] = 'Sent';
-        writeRow_(sheet, idx, row);
+        const rc = sendAllPhones_(row[COL.phone], inviteMsg);
+        if (rc < 200 || rc >= 300) throw Error('Gateway HTTP ' + rc);
+        row[COL.sent] = 'Sent (' + nowText_() + ')';
+        writeExtendedRow_(sheet, idx, row);
         return output({ success: true, status: 'Sent' });
       } catch (err) {
         return output({ success: false, error: err.message });
       }
+    }
+
+    if (data.action === 'mark_reminded') {
+      const token = data.token || data.id;
+      const sheet = tab_();
+      const { idx, row } = locate_(sheet, token);
+      row[COL.reminded] = 'Sent (' + nowText_() + ')';
+      writeExtendedRow_(sheet, idx, row);
+      return output({ success: true });
+    }
+
+    if (data.action === 'save_schedule') {
+      return output(saveSchedule_(data));
     }
 
     // Action 3b: Edit guest details or attendance
@@ -1078,9 +1303,12 @@ function doGet(e) {
         muteHttpExceptions: true
       });
       const data = JSON.parse(res.getContentText());
+      const restriction = data.restriction || null;
       return output({
-        connected: data.status === 'ready',
-        status: data.status,
+        connected: data.status === 'ready' && !restriction,
+        status: restriction ? ('Blocked (' + (restriction.kind || 'restricted') + ')') : data.status,
+        rawStatus: data.status,
+        restriction,
         phone: data.phone,
         pushName: data.pushName
       });
@@ -1092,6 +1320,7 @@ function doGet(e) {
   // 2. Get all guests and stats from Spreadsheet
   if (p.action === 'get_guests' || p.action === 'guests') {
     const sheet = tab_();
+    ensureExtraColumns_(sheet);
     const records = sheet.getDataRange().getValues().slice(1);
     const guests = records.map((r, i) => ({
       id: r[COL.token] || ('g_' + (i + 1)),
@@ -1106,11 +1335,13 @@ function doGet(e) {
       confirmedLadies: Number(r[COL.rl]) || 0,
       message: r[COL.note] || '',
       updatedAt: r[COL.updated] || '',
-      inviteSent: r[COL.sent] === 'Sent',
-      thankYouSent: (r[COL.thanked] || '').startsWith('Sent'),
-      reminderSent: (r[COL.reminded] || '').startsWith('Sent'),
+      inviteSent: String(r[COL.sent] || '').startsWith('Sent'),
+      thankYouSent: String(r[COL.thanked] || '').startsWith('Sent'),
+      reminderSent: String(r[COL.reminded] || '').includes('Sent'),
       attended: r[COL.attended] === 'Yes' || r[COL.attended] === true,
-      postWeddingThankYouSent: (r[COL.postThanked] || '').startsWith('Sent'),
+      postWeddingThankYouSent: String(r[COL.postThanked] || '').startsWith('Sent'),
+      events: parseEventsCell_(r[18]),
+      remarks: String(r[19] || ''),
       inviteUrl: link_(r[COL.token], r[COL.name])
     }));
 
@@ -1217,6 +1448,8 @@ function doGet(e) {
         phone: p.phone,
         g: p.g,
         l: p.l,
+        events: p.events,
+        remarks: p.remarks,
         attended: p.attended === 'true' ? true : (p.attended === 'false' ? false : undefined)
       }));
     } catch (err) { return output({ success: false, error: err.message }); }
@@ -1230,6 +1463,10 @@ function doGet(e) {
         phone: p.phone,
         g: p.g,
         l: p.l,
+        events: p.events || '',
+        remarks: p.remarks || '',
+        importOnly: p.importOnly === 'true' || p.importOnly === '1',
+        skipWhatsApp: p.skipWhatsApp === 'true' || p.skipWhatsApp === '1',
         siteUrl: p.siteUrl || ''
       }));
     } catch(err) {

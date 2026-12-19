@@ -1,109 +1,412 @@
+'use strict';
+
+const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyHWMTczPqpbYYxEsYcLBo_VfbAN7EGwXzARqweFx8fUC6LMLB_IbosJnb0_P4OmkDdkQ/exec';
+const RETIRED_SHEET_ID = '1122334455_retired';
+
+const EVENT_DETAILS = {
+  couple: 'Dr. Rabab & Quaidjohar · Zainab & Mustafa',
+  hosts: 'Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family',
+  dateEn: 'Sunday, 17th January 2027',
+  dateHijri: '10th Shaban-ul-Kareem 1448 AH',
+  time: '7:30 PM',
+  venue: 'SIYS Ground, Opp. T & TV School, Nanpura, Surat',
+  siteUrl: 'https://rq-zm.vercel.app'
+};
+
 function cleanDisplayName(name) {
-  return String(name || '').replace(/[\r\n\t]+/g, ' ').replace(/\*/g, '').trim() || 'Our Honoured Guest';
+  return String(name || 'Honoured Guest').trim() || 'Honoured Guest';
 }
 
 function greeting(name) {
-  return `Dear *${cleanDisplayName(name)}*,`;
+  const clean = cleanDisplayName(name);
+  const lower = clean.toLowerCase();
+  if (lower === 'honoured guest' || lower === 'family & friends' || lower === 'respected guest') {
+    return 'Baad Afzalus Salam';
+  }
+  return `Baad Afzalus Salam ${clean}`;
+}
+
+function pickVariant(seedStr, options) {
+  if (!Array.isArray(options) || !options.length) return '';
+  let hash = 0;
+  const s = String(seedStr || '');
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash * 31) + s.charCodeAt(i)) >>> 0;
+  }
+  return options[hash % options.length];
+}
+
+function cleanSinglePhone(value) {
+  let raw = String(value ?? '').trim();
+  if (!raw) return '';
+  raw = raw.replace(/^'(?=\+?\d)/, '');
+  if (/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(raw)) {
+    const num = Number(raw);
+    if (Number.isFinite(num) && num > 0) raw = String(Math.round(num));
+  }
+  const compact = raw.replace(/[\s().-]/g, '');
+  if (/^0[6-9]\d{9}$/.test(compact)) return '+91' + compact.slice(1);
+  if (/^[6-9]\d{9}$/.test(compact)) return '+91' + compact;
+  const withCode = compact.replace(/^00/, '+');
+  const digits = withCode.replace(/[^\d]/g, '');
+  if (/^91[6-9]\d{9}$/.test(digits)) return '+' + digits;
+  return /^\+?[1-9]\d{7,14}$/.test(withCode) ? '+' + digits : '';
+}
+
+function parsePhones(raw) {
+  if (Array.isArray(raw)) {
+    const out = [];
+    raw.forEach(item => {
+      for (const p of parsePhones(item)) {
+        if (!out.includes(p)) out.push(p);
+      }
+    });
+    return out;
+  }
+  const str = String(raw ?? '').trim();
+  if (!str) return [];
+  const parts = str.split(/[\n,;|\/]+/).map(s => s.trim()).filter(Boolean);
+  const unique = [];
+  for (const part of parts) {
+    const normalized = cleanSinglePhone(part);
+    if (normalized && !unique.includes(normalized)) unique.push(normalized);
+  }
+  if (!unique.length) {
+    const single = cleanSinglePhone(str);
+    if (single) unique.push(single);
+  }
+  return unique;
+}
+
+function formatPhoneList(raw) {
+  return parsePhones(raw).join(', ');
 }
 
 function weddingDetails() {
   return [
-    '🗓️ *Date:* Sunday, 17th January 2027 (10 Shaban 1448 H)',
-    '🕰️ *Time:* 7:30 PM',
-    '📍 *Venue:* SIYS Ground, Opp. T & TV School, Nanpura, Surat'
+    `*${EVENT_DETAILS.couple}*`,
+    '',
+    `*Date:* ${EVENT_DETAILS.dateEn} (${EVENT_DETAILS.dateHijri})`,
+    `*Time:* ${EVENT_DETAILS.time}`,
+    `*Venue:* ${EVENT_DETAILS.venue}`
   ].join('\n');
 }
 
 function guestCounts(gents, ladies) {
-  return `Gents (مرد): ${gents}\nLadies (بيراو): ${ladies}`;
+  const g = Math.max(0, parseInt(gents, 10) || 0);
+  const l = Math.max(0, parseInt(ladies, 10) || 0);
+  if (!g && !l) return '';
+  const parts = [];
+  if (g > 0) parts.push(`${g} ${g === 1 ? 'Gent' : 'Gents'}`);
+  if (l > 0) parts.push(`${l} ${l === 1 ? 'Lady' : 'Ladies'}`);
+  return `Invited Count: ${parts.join(' & ')}`;
 }
 
-function invitationText(name, gents, ladies, link) {
+function formatEventsText(events) {
+  if (!events) return '';
+  if (typeof events === 'string') return events.trim();
+  if (!Array.isArray(events) || !events.length) return '';
+  return events
+    .map(ev => {
+      if (!ev || !ev.name) return '';
+      const g = Math.max(0, parseInt(ev.gents ?? ev.g ?? 0, 10) || 0);
+      const l = Math.max(0, parseInt(ev.ladies ?? ev.l ?? 0, 10) || 0);
+      const parts = [];
+      if (g > 0) parts.push(`${g} ${g === 1 ? 'Gent' : 'Gents'}`);
+      if (l > 0) parts.push(`${l} ${l === 1 ? 'Lady' : 'Ladies'}`);
+      return parts.length ? `• ${ev.name}: ${parts.join(' & ')}` : `• ${ev.name}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+function formatRemarksLine(remarks) {
+  const clean = String(remarks || '').trim();
+  return clean ? `Note: ${clean}` : '';
+}
+
+function eventBlock(gents, ladies, events, remarks) {
+  const lines = [];
+  const evText = formatEventsText(events);
+  if (evText) {
+    lines.push('Functions Invited:');
+    lines.push(evText);
+  } else {
+    const counts = guestCounts(gents, ladies);
+    if (counts) lines.push(counts);
+  }
+  const rem = formatRemarksLine(remarks);
+  if (rem) lines.push(rem);
+  return lines.join('\n');
+}
+
+function warmupInvitationText(name, hostUrl, options = {}) {
+  const cleanName = cleanDisplayName(name);
+  const seed = `${cleanName}:${Date.now().toString().slice(0, 6)}`;
+  const opener = pickVariant(seed, [
+    `Assalamu Alaikum ${cleanName},`,
+    `Baad Afzalus Salam ${cleanName},`,
+    `Adaab & Salam ${cleanName},`
+  ]);
+  const intro = pickVariant(seed + ':intro', [
+    `With the blessings of Almighty Allah, *${EVENT_DETAILS.hosts}* are pleased to share a warm Save-the-Date for the wedding celebrations of *${EVENT_DETAILS.couple}* on *${EVENT_DETAILS.dateEn}*.`,
+    `*${EVENT_DETAILS.hosts}* warmly invite you and your family to keep *${EVENT_DETAILS.dateEn}* saved for the blessed wedding celebration of *${EVENT_DETAILS.couple}* in Surat.`,
+    `Hoping this message finds you and your family in the best of health. We joyfully share the wedding date of *${EVENT_DETAILS.couple}* on *${EVENT_DETAILS.dateEn}* at *${EVENT_DETAILS.venue}*.`
+  ]);
+  const closing = pickVariant(seed + ':close', [
+    'We will be sending your personal digital invitation & RSVP card shortly, InshaAllah.',
+    'Kindly remember both couples in your prayers. We will share your personal RSVP card link soon.',
+    'Your gracious presence and duas mean the world to our family.'
+  ]);
+  const extra = eventBlock(options.gents, options.ladies, options.events, options.remarks);
+  const parts = [opener, '', intro];
+  if (extra) parts.push('', extra);
+  parts.push('', closing);
+  return parts.join('\n');
+}
+
+function invitationText(name, gents, ladies, link, options = {}) {
+  const cleanName = cleanDisplayName(name);
+  const seed = `${cleanName}:${link || ''}`;
+  const intro = pickVariant(seed + ':inv', [
+    `With immense joy and gratitude, *${EVENT_DETAILS.hosts}* cordially invite you to grace the wedding ceremony of:`,
+    `*${EVENT_DETAILS.hosts}* warmly request the honour of your presence and prayers at the wedding celebration of:`,
+    `With joyful hearts, *${EVENT_DETAILS.hosts}* invite you and your family to celebrate the blessed union of:`
+  ]);
+  const cta = pickVariant(seed + ':cta', [
+    'Kindly open your personal invitation card & confirm your RSVP here:',
+    'Please view your personalized invitation card and let us know your attendance here:',
+    'We would be grateful if you could confirm your presence via your personal card:'
+  ]);
+  const closing = pickVariant(seed + ':end', [
+    `With warm regards & duas,\n*${EVENT_DETAILS.hosts}*`,
+    `Looking forward to welcoming you,\n*${EVENT_DETAILS.hosts}*`,
+    `Warmest regards,\n*${EVENT_DETAILS.hosts}*`
+  ]);
+  const block = eventBlock(gents, ladies, options.events, options.remarks);
   return [
-    `Dear *${cleanDisplayName(name)}*`,
-    '𝑳𝒊𝒌𝒆 𝒃𝒖𝒕𝒕𝒆𝒓𝒇𝒍𝒊𝒆𝒔 𝒔𝒑𝒓𝒆𝒂𝒅𝒊𝒏𝒈 𝒕𝒉𝒆𝒊𝒓 𝒘𝒊𝒏𝒈𝒔 𝒊𝒏𝒕𝒐 𝒂 𝒃𝒆𝒂𝒖𝒕𝒊𝒇𝒖𝒍 𝒏𝒆𝒘 𝒃𝒆𝒈𝒊𝒏𝒏𝒊𝒏𝒈, 𝒐𝒖𝒓 𝒉𝒆𝒂𝒓𝒕𝒔 𝒇𝒍𝒖𝒕𝒕𝒆𝒓 𝒘𝒊𝒕𝒉 𝒋𝒐𝒚 𝒂𝒔 𝒘𝒆 𝒊𝒏𝒗𝒊𝒕𝒆 𝒚𝒐𝒖 𝒕𝒐 𝒃𝒆 𝒂 𝒑𝒂𝒓𝒕 𝒐𝒇 𝒐𝒖𝒓 𝒔𝒑𝒆𝒄𝒊𝒂𝒍 𝒄𝒆𝒍𝒆𝒃𝒓𝒂𝒕𝒊𝒐𝒏. 🦋',
-    '*Dr. Rabab & Quaidjohar · Zainab & Mustafa*',
+    greeting(cleanName) + ',',
+    '',
+    intro,
+    '',
     weddingDetails(),
-    `*Invited guests*\n${guestCounts(gents, ladies)}`,
-    `✨ *Open your personal invitation & RSVP:*\n${link}`,
-    '*From Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family*✨',
-    'Izan Qubool Kari Aap Zaroor Padharjo. Shukran!',
-    '🪻*Kindly confirm your presence on RSVP*🪻'
-  ].join('\n\n');
+    block ? '\n' + block : '',
+    '',
+    cta,
+    link || EVENT_DETAILS.siteUrl,
+    '',
+    closing
+  ].filter(Boolean).join('\n');
 }
 
-function reminderText(name) {
+function reminderText(name, options = {}) {
+  const cleanName = cleanDisplayName(name);
+  const seed = `${cleanName}:${options.slot || options.requestId || 'rem'}`;
+  const opener = pickVariant(seed + ':op', [
+    `Assalamu Alaikum ${cleanName},`,
+    `Baad Afzalus Salam ${cleanName},`,
+    `Warm greetings ${cleanName},`
+  ]);
+  const body = pickVariant(seed + ':body', [
+    `Just a gentle and affectionate reminder from our family regarding the upcoming wedding celebration of *${EVENT_DETAILS.couple}* on *${EVENT_DETAILS.dateEn}* at *${EVENT_DETAILS.time}*.`,
+    `We are eagerly counting down the days to celebrate the wedding of *${EVENT_DETAILS.couple}* on *${EVENT_DETAILS.dateEn}* (${EVENT_DETAILS.time}) at *${EVENT_DETAILS.venue}*.`,
+    `Writing with a warm Save-the-Date reminder for the wedding ceremony of *${EVENT_DETAILS.couple}* on *${EVENT_DETAILS.dateEn}* at *${EVENT_DETAILS.venue}*. We truly look forward to having you with us.`
+  ]);
+  const extra = eventBlock(options.gents, options.ladies, options.events, options.remarks);
+  const linkLine = options.link ? `\nKindly confirm or view your card anytime here:\n${options.link}` : '';
+  const customNote = options.customNote ? `\n${String(options.customNote).trim()}` : '';
+  const closing = pickVariant(seed + ':cls', [
+    `With warm regards & duas,\n*${EVENT_DETAILS.hosts}*`,
+    `See you soon, InshaAllah!\n*${EVENT_DETAILS.hosts}*`,
+    `Warmly,\n*${EVENT_DETAILS.hosts}*`
+  ]);
   return [
-    greeting(name),
-    'Just a gentle reminder for the wedding of *Dr. Rabab & Quaidjohar and Zainab & Mustafa* on *Sunday, 17th January 2027 at 7:30 PM* at *SIYS Ground, Opp. T & TV School, Nanpura, Surat*. ✨',
-    'We look forward to celebrating with you. Aap Zaroor Padharjo!'
-  ].join('\n\n');
+    opener,
+    '',
+    body,
+    '',
+    `Venue: *${EVENT_DETAILS.venue}*`,
+    extra ? '\n' + extra : '',
+    customNote,
+    linkLine,
+    '',
+    closing
+  ].filter(Boolean).join('\n');
 }
 
 function thankYouText(name, attending, gents, ladies) {
+  const counts = attending ? guestCounts(gents, ladies) : '';
   if (attending) {
-    const parts = [
-      greeting(name),
-      'Shukran for confirming your RSVP for the wedding of *Dr. Rabab & Quaidjohar and Zainab & Mustafa*! ✨'
-    ];
-    if (gents !== undefined && ladies !== undefined) {
-      parts.push(`*Confirmed guests*\n${guestCounts(gents, ladies)}`);
-    }
-    parts.push('We look forward to welcoming you with joy.\n*Dr. Rabab & Quaidjohar and Zainab & Mustafa*');
-    return parts.join('\n\n');
+    return [
+      `${greeting(name)},`,
+      '',
+      'Thank you so much for confirming your presence for the wedding of *Dr. Rabab & Quaidjohar* and *Zainab & Mustafa*.',
+      counts ? `${counts} confirmed.\n` : '',
+      `We look forward to welcoming you on *${EVENT_DETAILS.dateEn}* at *${EVENT_DETAILS.time}* at *${EVENT_DETAILS.venue}*.`,
+      '',
+      `With warm regards,\n*${EVENT_DETAILS.hosts}*`
+    ].filter(Boolean).join('\n');
   }
   return [
-    greeting(name),
-    'Shukran for letting us know. We will miss your presence at the wedding of *Dr. Rabab & Quaidjohar and Zainab & Mustafa*.',
-    'Please remember us in your duas.\n*Dr. Rabab & Quaidjohar and Zainab & Mustafa*'
-  ].join('\n\n');
+    `${greeting(name)},`,
+    '',
+    'Thank you for letting us know. We will sincerely miss your gracious presence at the wedding of *Dr. Rabab & Quaidjohar* and *Zainab & Mustafa*, and kindly ask you to remember both couples in your prayers.',
+    '',
+    `With warm regards,\n*${EVENT_DETAILS.hosts}*`
+  ].join('\n');
 }
 
 function postWeddingThankYouText(name) {
   return [
-    greeting(name),
-    'Shukran from the bottom of our hearts for gracing our wedding celebration with your presence and duas. ✨',
-    'May Allah grant you barakah and happiness always.',
-    'With love & gratitude,\n*Dr. Rabab & Quaidjohar and Zainab & Mustafa*'
-  ].join('\n\n');
+    `${greeting(name)},`,
+    '',
+    'Thank you from the bottom of our hearts for joining us and blessing the wedding of *Dr. Rabab & Quaidjohar* and *Zainab & Mustafa* with your presence and prayers.',
+    '',
+    'Having you there made our celebration truly special.',
+    '',
+    `With heartfelt gratitude,\n*${EVENT_DETAILS.hosts}*`
+  ].join('\n');
 }
 
 function publicSiteOrigin(value) {
-  const match = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)\/?$/i.exec(String(value || '').trim());
-  if (!match || /(?:^|\.)(?:google\.com|googleusercontent\.com|localhost|local)$/i.test(match[1]) || /^\d+(?:\.\d+){3}$/.test(match[1])) return '';
-  return 'https://' + match[1].toLowerCase();
+  const text = String(value || '').trim();
+  if (!text) return '';
+  let parsed;
+  try { parsed = new URL(text); } catch { return ''; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+  if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(parsed.hostname)) return '';
+  return parsed.origin;
 }
 
-const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyHWMTczPqpbYYxEsYcLBo_VfbAN7EGwXzARqweFx8fUC6LMLB_IbosJnb0_P4OmkDdkQ/exec';
-const RETIRED_SHEET_ID = 'AKfycbxB5hj_rf5szxfrH1rSFV01JlMqOA1V9pr_reDMX90h77gZVrc61B-RFGSMYlzSg4COHQ';
-
 function resolveSheetWebAppUrl(overrideUrl) {
-  const candidates = [overrideUrl, process.env.GOOGLE_SHEET_WEBAPP_URL, DEFAULT_SHEET_WEBAPP_URL];
-  for (const candidate of candidates) {
-    const url = String(candidate || '').trim();
-    if (url && !url.includes(RETIRED_SHEET_ID)) return url;
+  const candidate = String(overrideUrl || '').trim();
+  if (candidate) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'https:' && parsed.hostname === 'script.google.com') {
+        return candidate;
+      }
+    } catch {}
   }
+  const envUrl = String(process.env.SHEET_WEBAPP_URL || '').trim();
+  if (envUrl) return envUrl;
   return DEFAULT_SHEET_WEBAPP_URL;
 }
 
-async function dispatchSheetInvitation(webAppUrl, payload) {
-  const probe = new URL(webAppUrl);
-  probe.searchParams.set('action', 'message_format');
-  const check = await fetch(probe, { cache: 'no-store' });
-  const version = await check.json().catch(() => ({}));
-  if (!check.ok || version.format !== 'public-invite-birao-v1') {
-    throw Error('Update the existing Apps Script deployment with Wedding-RSVP.gs before sending invitations.');
+function getWaConfig() {
+  const gatewayOrigin = (process.env.OPENWA_BASE_URL || 'http://72.60.96.183:2886').replace(/\/+$/, '');
+  return {
+    baseUrl: gatewayOrigin.endsWith('/api') ? gatewayOrigin : gatewayOrigin + '/api',
+    apiKey: process.env.OPENWA_API_KEY || 'owa_k1_c55d4ca25c4d0166369ecd94a1b9a971248329b93fb4fbf990c2b855ba11656e',
+    instanceId: process.env.OPENWA_SESSION || 'e602dbbd-ac7e-42db-81f5-0a18bd7cb75f'
+  };
+}
+
+function isAuthorizedHost(req) {
+  const expected = String(process.env.WEDDING_ADMIN_KEY || '').trim();
+  if (!expected) return true;
+  const auth = String(req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+  const hostKey = String(req.headers['x-host-key'] || '').trim();
+  return auth === expected || hostKey === expected;
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function sendWhatsAppText(phone, text, requestKey, config = getWaConfig()) {
+  if (!config.apiKey || !config.baseUrl || config.baseUrl === '/api' || !config.instanceId) {
+    throw new Error('Configure OPENWA_BASE_URL, OPENWA_SESSION and OPENWA_API_KEY on the server.');
   }
-  const response = await fetch(webAppUrl, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+  const normalized = cleanSinglePhone(phone);
+  const digits = normalized.replace(/[^\d]/g, '');
+  if (!digits) throw new Error('Invalid phone number');
+
+  const res = await fetch(`${config.baseUrl}/sessions/${config.instanceId}/messages/send-text`, {
+    method: 'POST',
+    headers: {
+      'X-API-Key': config.apiKey,
+      ...(requestKey ? { 'Idempotency-Key': requestKey } : {}),
+      'X-Requested-With': 'OpenWA-Dashboard',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      chatId: `${digits}@c.us`,
+      text
+    })
   });
-  const data = await response.json();
-  if (!response.ok || data.success !== true) throw Error(data.error || 'Could not confirm the invitation.');
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false || data.error) {
+    const err = new Error(data.message || (typeof data.error === 'string' && data.error) || `WhatsApp gateway HTTP ${res.status}`);
+    err.status = res.status;
+    err.code = data.code || '';
+    throw err;
+  }
+  return data;
+}
+
+async function sendToAllPhones(rawPhones, textOrBuilder, baseRequestKey, config = getWaConfig()) {
+  const phones = parsePhones(rawPhones);
+  if (!phones.length) {
+    throw new Error('No valid WhatsApp number found for this guest.');
+  }
+  const results = [];
+  const errors = [];
+  let sentCount = 0;
+
+  for (let i = 0; i < phones.length; i++) {
+    const phone = phones[i];
+    const msg = typeof textOrBuilder === 'function' ? textOrBuilder(phone, i, phones.length) : textOrBuilder;
+    const key = baseRequestKey ? `${baseRequestKey}:p${i}` : undefined;
+    try {
+      const res = await sendWhatsAppText(phone, msg, key, config);
+      results.push({ phone, ok: true, res });
+      sentCount++;
+    } catch (err) {
+      results.push({ phone, ok: false, error: err.message, status: err.status || 502 });
+      errors.push(`${phone}: ${err.message}`);
+      const lower = String(err.message || '').toLowerCase();
+      if (err.status === 409 || err.status === 403 || err.status === 429 || lower.includes('timelock') || lower.includes('restrict') || lower.includes('disconnected')) {
+        break;
+      }
+    }
+    if (i < phones.length - 1) {
+      await sleep(2200 + Math.floor(Math.random() * 1800));
+    }
+  }
+
+  return {
+    sentCount,
+    totalPhones: phones.length,
+    phones,
+    results,
+    error: sentCount === 0 ? (errors[0] || 'WhatsApp delivery failed') : (errors.length ? errors.join('; ') : null)
+  };
+}
+
+async function dispatchSheetInvitation(webAppUrl, payload) {
+  const target = new URL(resolveSheetWebAppUrl(webAppUrl));
+  for (const [k, v] of Object.entries(payload || {})) {
+    if (v !== undefined && v !== null) target.searchParams.set(k, String(v));
+  }
+  const res = await fetch(target.toString());
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    throw new Error(data.error || `Sheet WebApp returned HTTP ${res.status}`);
+  }
   return data;
 }
 
 module.exports = {
+  EVENT_DETAILS,
+  cleanSinglePhone,
+  parsePhones,
+  formatPhoneList,
+  pickVariant,
+  formatEventsText,
+  warmupInvitationText,
   dispatchSheetInvitation,
   publicSiteOrigin,
   invitationText,
@@ -112,5 +415,9 @@ module.exports = {
   postWeddingThankYouText,
   DEFAULT_SHEET_WEBAPP_URL,
   RETIRED_SHEET_ID,
-  resolveSheetWebAppUrl
+  resolveSheetWebAppUrl,
+  getWaConfig,
+  isAuthorizedHost,
+  sendWhatsAppText,
+  sendToAllPhones
 };

@@ -1,17 +1,15 @@
-// Vercel Serverless Function: Check WhatsApp Gateway Status
-const WA_CONFIG = {
-  baseUrl: 'http://72.60.96.183:2886/api',
-  apiKey: 'owa_k1_c55d4ca25c4d0166369ecd94a1b9a971248329b93fb4fbf990c2b855ba11656e',
-  instanceId: 'e602dbbd-ac7e-42db-81f5-0a18bd7cb75f'
-};
+const { getWaConfig } = require('../wedding-messages');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-  
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Host-Key');
+
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const WA_CONFIG = getWaConfig();
+  if (!WA_CONFIG.apiKey || WA_CONFIG.baseUrl === '/api' || !WA_CONFIG.instanceId) {
+    return res.status(200).json({ connected: false, error: 'Configure OPENWA_BASE_URL, OPENWA_SESSION and OPENWA_API_KEY on the server.' });
   }
 
   try {
@@ -28,13 +26,24 @@ module.exports = async function handler(req, res) {
     }
 
     const data = await response.json();
+    const restriction = data.restriction || null;
+    let statusMsg = data.status || 'Offline';
+    if (restriction && restriction.kind === 'reachout_timelock') {
+      const until = restriction.expiresAt
+        ? new Date(restriction.expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+        : '24h';
+      statusMsg = `Blocked until ${until} IST`;
+    }
+
     return res.status(200).json({
-      connected: data.status === 'ready',
-      status: data.status,
+      connected: data.status === 'ready' && !restriction,
+      status: statusMsg,
+      rawStatus: data.status,
+      restriction,
       phone: data.phone,
       pushName: data.pushName
     });
   } catch (err) {
     return res.status(200).json({ connected: false, error: err.message });
   }
-}
+};

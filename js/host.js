@@ -1,358 +1,341 @@
 (() => {
   'use strict';
 
-  const byId = id => document.getElementById(id);
+  const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyHWMTczPqpbYYxEsYcLBo_VfbAN7EGwXzARqweFx8fUC6LMLB_IbosJnb0_P4OmkDdkQ/exec';
+  const DEFAULT_SITE_URL = 'https://rq-zm.vercel.app';
+  const DAILY_SAFE_LIMIT = 30;
+  const BATCH_DELAY_MIN_MS = 40000;
+  const BATCH_DELAY_MAX_MS = 70000;
+  const BATCH_COOLDOWN_EVERY = 10;
+  const BATCH_COOLDOWN_MS = 5 * 60 * 1000;
 
-  const form = byId('invite-form');
-  const formHeading = byId('form-heading');
-  const nameInp = byId('f-name');
-  const phoneInp = byId('f-phone');
-  const gentsInp = byId('f-gents');
-  const ladiesInp = byId('f-ladies');
-  const btnSubmit = byId('btn-submit-invite');
-  const btnCancelEdit = byId('cancel-edit');
-  const alertBox = byId('form-alert');
-  const actionStatus = byId('action-status');
-  const resBox = byId('invite-result-box');
-  const resUrl = byId('res-url');
-  const resPreview = byId('res-preview-link');
-  const btnCopy = byId('btn-copy-url');
+  const byId = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const WA_ICON = '📲 ';
+
+  let allGuests = [];
+  let editingToken = '';
+  let useSheetFallback = false;
+  let gatewayState = { connected: false, status: 'Checking...' };
+  let batchRunning = false;
+  let stopBatchRequested = false;
+  let lastCheckedVisibleIdx = null;
+  const selectedTokens = new Set();
+
+  // Element references
   const waBadge = byId('wa-badge');
   const waText = byId('wa-text');
   const sheetBadge = byId('sheet-badge');
   const sheetText = byId('sheet-text');
-  const tbody = byId('guests-tbody');
-  const btnRemind = byId('btn-send-reminders');
-  const btnThankYou = byId('btn-send-thank-yous');
-  const configBox = byId('config-box');
-  const adminKeyInput = byId('admin-key');
-  const sheetWebappInput = byId('sheet-webapp-input');
-  const configAlert = byId('config-alert');
-  const siteUrlInput = byId('site-url-input');
-  const siteConfigAlert = byId('site-config-alert');
+  const tbody = byId('guest-tbody');
+  const form = byId('invite-form');
+  const formTitle = byId('form-title');
+  const nameInp = byId('f-name');
+  const phoneInp = byId('f-phone');
+  const gentsInp = byId('f-gents');
+  const ladiesInp = byId('f-ladies');
+  const evDareeshCb = byId('f-ev-dareesh');
+  const evReceptionCb = byId('f-ev-reception');
+  const remarksInp = byId('f-remarks');
+  const btnSubmit = byId('btn-submit');
+  const btnCancelEdit = byId('btn-cancel-edit');
+  const btnResetForm = byId('btn-reset-form');
+  const alertBox = byId('form-alert');
+  const actionStatus = byId('action-status');
+  const resBox = byId('invite-result');
+  const resUrl = byId('res-url');
+  const resPreview = byId('res-preview');
+  const btnCopy = byId('btn-copy');
+  const btnRefreshDir = byId('btn-refresh-directory');
+  const btnExportExcel = byId('btn-export-excel');
+  const btnExportCsv = byId('btn-export-csv');
+  const btnResendPending = byId('btn-resend-pending-invites');
+  const btnSendReminders = byId('btn-send-reminders');
+  const btnSendThankYous = byId('btn-send-thankyous');
+  const btnToggleSchedule = byId('btn-toggle-schedule');
+  const batchStartInp = byId('batch-start');
+  const batchEndInp = byId('batch-end');
+  const inviteSendModeSel = byId('invite-send-mode');
+  const dailySentBadge = byId('daily-sent-badge');
+  const btnStopBatch = byId('btn-stop-batch');
+  const batchRangePreview = byId('batch-range-preview');
+  const scheduleCard = byId('schedule-card');
+  const schedR1Inp = byId('sched-r1');
+  const schedR1TimeInp = byId('sched-r1-time');
+  const schedR1TargetSel = byId('sched-r1-target');
+  const schedR2Inp = byId('sched-r2');
+  const schedR2TimeInp = byId('sched-r2-time');
+  const schedR2TargetSel = byId('sched-r2-target');
+  const schedTyInp = byId('sched-ty');
+  const schedTyTimeInp = byId('sched-ty-time');
+  const schedThankConfirmedCb = byId('sched-thank-confirmed');
+  const schedNoteInp = byId('sched-note');
+  const schedTriggerStatus = byId('sched-trigger-status');
+  const btnSaveSched = byId('btn-save-sched');
+  const btnCloseSched = byId('btn-close-sched');
+  const guestSearch = byId('guest-search');
+  const guestFilter = byId('guest-filter');
+  const selectAllCb = byId('select-all-cb');
+  const floatingDock = byId('floating-action-dock');
+  const floatSelectedCount = byId('float-selected-count');
+  const floatSendRsvp = byId('float-send-rsvp');
+  const floatSendReminder = byId('float-send-reminder');
+  const floatSelectVisible = byId('float-select-visible');
+  const floatClearSelection = byId('float-clear-selection');
+  const siteUrlInp = byId('site-url-input');
+  const btnSaveSiteUrl = byId('btn-save-site-url');
+  const sheetUrlInp = byId('sheet-url-input');
+  const btnSaveSheet = byId('btn-save-sheet');
   const toastEl = byId('toast');
 
-  const DEFAULT_SITE_URL = 'https://qusai-zainab.vercel.app';
-  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyHWMTczPqpbYYxEsYcLBo_VfbAN7EGwXzARqweFx8fUC6LMLB_IbosJnb0_P4OmkDdkQ/exec';
-  const RETIRED_SHEET_ID = 'AKfycbxB5hj_rf5szxfrH1rSFV01JlMqOA1V9pr_reDMX90h77gZVrc61B-RFGSMYlzSg4COHQ';
-  const WEDDING_OVER_TS = Date.parse('2027-01-18T00:00:00+05:30');
-
-  let allGuests = [];
-  let editingToken = null;
-  let toastTimer = null;
-  let useSheetFallback = false;
-
-  const WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-5.46-4.45-9.92-9.91-9.92zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24s-3.7 8.24-8.24 8.24zm4.52-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.75.59.26 1.05.41 1.41.53.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.3z"/></svg>';
-
-  function showToast(text, duration = 3200) {
-    if (!toastEl) return;
-    toastEl.textContent = text;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function showAlert(box, msg, type) {
-    if (!box) return;
+  function showToast(msg, ms = 3200) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._timer);
+    toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+
+  function showAlert(el, msg, type = 'success') {
+    if (!el) return;
     if (!msg) {
-      box.textContent = '';
-      box.className = 'alert';
-      box.style.display = 'none';
+      el.textContent = '';
+      el.className = 'alert';
       return;
     }
-    box.textContent = msg;
-    box.className = `alert ${type}`;
-    box.style.display = '';
-  }
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  function getApiBaseUrl() {
-    if (window.location.protocol === 'file:') return 'http://localhost:3000';
-    return '';
+    el.textContent = msg;
+    el.className = `alert show ${type === 'error' ? 'alert-err' : 'alert-ok'}`;
   }
 
   function isLocalServer() {
-    const h = window.location.hostname;
-    return window.location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1';
-  }
-
-  function siteOrigin(value) {
-    try {
-      const u = new URL(value);
-      if (u.protocol === 'https:' && !u.username && !u.password && !u.port &&
-          u.pathname === '/' && !u.search && !u.hash && u.hostname.includes('.') &&
-          !/(^|\.)(google\.com|googleusercontent\.com|local)$|^[\d.]+$/.test(u.hostname)) return u.origin;
-    } catch (_) {}
-    return '';
-  }
-
-  function getSiteBaseUrl() {
-    return siteOrigin(localStorage.getItem('wedding_site_url')) || DEFAULT_SITE_URL;
-  }
-
-  function getCustomSheetUrl() {
-    const val = (localStorage.getItem('wedding_sheet_webapp_url') || '').trim();
-    if (val.includes(RETIRED_SHEET_ID)) {
-      localStorage.removeItem('wedding_sheet_webapp_url');
-      return '';
-    }
-    return val;
+    return /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
   }
 
   function getSheetUrl() {
-    return getCustomSheetUrl() || DEFAULT_SHEET_URL;
+    return (localStorage.getItem('wedding_sheet_url') || DEFAULT_SHEET_WEBAPP_URL).trim();
+  }
+
+  function getSiteBaseUrl() {
+    const saved = (localStorage.getItem('wedding_site_url') || '').trim().replace(/\/+$/, '');
+    if (saved) return saved;
+    if (window.location.protocol.startsWith('http') && !isLocalServer()) {
+      return window.location.origin;
+    }
+    return DEFAULT_SITE_URL;
   }
 
   function getCleanInviteUrl(token) {
-    return `${getSiteBaseUrl()}/?invite=${encodeURIComponent(token || '')}`;
+    return `${getSiteBaseUrl()}/?invite=${encodeURIComponent(token)}`;
   }
 
-  function formatPhoneInput(phone) {
-    const cleaned = String(phone || '').trim();
-    if (!cleaned) return '+91 ';
-    return cleaned.startsWith('+') ? cleaned : '+' + cleaned;
+  function parsePhonesClient(raw) {
+    if (Array.isArray(raw)) {
+      const out = [];
+      raw.forEach(item => parsePhonesClient(item).forEach(p => { if (!out.includes(p)) out.push(p); }));
+      return out;
+    }
+    const str = String(raw || '').trim();
+    if (!str) return [];
+    const parts = str.split(/[\n,;|\/]+/).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    for (const part of parts) {
+      const compact = part.replace(/^'(?=\+?\d)/, '').replace(/[\s().-]/g, '');
+      let normalized = '';
+      if (/^0[6-9]\d{9}$/.test(compact)) normalized = '+91' + compact.slice(1);
+      else if (/^[6-9]\d{9}$/.test(compact)) normalized = '+91' + compact;
+      else {
+        const wc = compact.replace(/^00/, '+');
+        const dig = wc.replace(/[^\d]/g, '');
+        if (/^91[6-9]\d{9}$/.test(dig)) normalized = '+' + dig;
+        else if (/^\+?[1-9]\d{7,14}$/.test(wc)) normalized = '+' + dig;
+      }
+      if (normalized && !out.includes(normalized)) out.push(normalized);
+    }
+    return out;
   }
 
-  function updateSiteBadge() {
-    const el = byId('site-badge-text');
-    if (el) el.textContent = 'Website: ' + getSiteBaseUrl();
+  function formatPhoneInput(raw) {
+    const list = parsePhonesClient(raw);
+    return list.length ? list.join(', ') : String(raw || '');
   }
 
-  function updateDownloadLinks() {
-    const xlsxBtn = byId('btn-dl-xlsx');
-    const csvBtn = document.querySelector('a[href$="download-csv"]');
-    const base = getApiBaseUrl();
-    if (xlsxBtn) xlsxBtn.href = base + '/api/download-excel';
-    if (csvBtn) csvBtn.href = base + '/api/download-csv';
+  function formatEventsBadgeList(events) {
+    if (!events) return [];
+    if (Array.isArray(events)) {
+      return events.map(ev => `${ev.name} (${ev.gents || 0}M/${ev.ladies || 0}L)`);
+    }
+    return String(events).split(/[·|,\n]+/).map(s => s.trim()).filter(Boolean);
   }
 
-  async function hostRequest(path, options = {}) {
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    const customSheet = getCustomSheetUrl();
-    if (customSheet) headers['X-Sheet-Url'] = customSheet;
-    const key = adminKeyInput?.value?.trim();
-    if (key) headers['X-Host-Key'] = key;
+  function buildEventsFromForm(gents, ladies) {
+    const out = [];
+    if (evDareeshCb?.checked) out.push({ name: 'KBC-DAREES', gents, ladies });
+    if (evReceptionCb?.checked) out.push({ name: 'KBC-RECEPTION', gents, ladies });
+    return out;
+  }
 
-    const response = await fetch(getApiBaseUrl() + '/api/' + path, {
-      ...options,
-      headers
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.error) {
-      throw Error(data.error || `Request failed (HTTP ${response.status})`);
+  async function hostRequest(endpoint, options = {}) {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    };
+    const sheetUrl = getSheetUrl();
+    if (sheetUrl) headers['x-sheet-url'] = sheetUrl;
+    const hostKey = localStorage.getItem('wedding_host_key');
+    if (hostKey) headers['x-host-key'] = hostKey;
+
+    const resp = await fetch(`/api/${endpoint}`, { ...options, headers });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.error) {
+      const err = new Error(data.error || `Request failed (${resp.status})`);
+      err.status = resp.status;
+      err.code = data.code || '';
+      throw err;
     }
     return data;
   }
 
-  async function callSheetApi(sheetUrl, params) {
-    if (['create_invite', 'send_invite', 'remind_guest', 'thank_guest'].includes(params.action)) {
-      const check = await callSheetApi(sheetUrl, {action: 'message_format'});
-      if (check.format !== 'public-invite-birao-v1') throw Error('Update the existing Apps Script deployment with Wedding-RSVP.gs before sending messages.');
-      // A response lost after dispatch must never replay the send through JSONP.
-      const change = ['create_invite', 'send_invite'].includes(params.action);
-      const response = change
-        ? await fetch(sheetUrl, {method: 'POST', body: JSON.stringify(params)})
-        : await fetch(sheetUrl + '?' + new URLSearchParams(params));
-      const result = await response.json();
-      if (!response.ok || !result.success) throw Error(result.error || 'Check the guest directory for delivery status.');
-      return result;
+  async function callSheetApi(webAppUrl, params = {}, method = 'GET') {
+    const target = new URL(webAppUrl || getSheetUrl());
+    if (method === 'POST') {
+      const resp = await fetch(target.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.error) throw new Error(data.error || `Sheet error (${resp.status})`);
+      return data;
     }
-    return new Promise((resolve, reject) => {
-      const query = new URLSearchParams(params).toString();
-      const sep = sheetUrl.includes('?') ? '&' : '?';
-      const urlWithParams = sheetUrl + sep + query;
-
-      fetch(urlWithParams, { redirect: 'follow' })
-        .then(r => r.json())
-        .then(resolve)
-        .catch(() => {
-          const cbName = 'sheet_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-          const script = document.createElement('script');
-          let resolved = false;
-
-          window[cbName] = data => {
-            resolved = true;
-            delete window[cbName];
-            script.remove();
-            resolve(data);
-          };
-
-          script.src = urlWithParams + '&callback=' + cbName;
-          script.onerror = () => {
-            delete window[cbName];
-            script.remove();
-            reject(new Error('Spreadsheet Web App request failed.'));
-          };
-
-          setTimeout(() => {
-            if (!resolved) {
-              delete window[cbName];
-              script.remove();
-              reject(new Error('Spreadsheet Web App timed out.'));
-            }
-          }, 12000);
-
-          document.body.appendChild(script);
-        });
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) target.searchParams.set(k, String(v));
     });
+    const resp = await fetch(target.toString());
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.error) throw new Error(data.error || `Sheet error (${resp.status})`);
+    return data;
   }
 
-  window.toggleConfig = function(show) {
-    if (!configBox) return;
-    if (show === undefined) {
-      configBox.style.display = configBox.style.display === 'none' ? 'block' : 'none';
-    } else {
-      configBox.style.display = show ? 'block' : 'none';
-    }
-    if (configBox.style.display === 'block') {
-      if (sheetWebappInput) sheetWebappInput.value = getSheetUrl();
-      if (siteUrlInput) siteUrlInput.value = localStorage.getItem('wedding_site_url') || getSiteBaseUrl();
-    }
-  };
-
-  window.saveSiteUrl = function() {
-    const val = (siteUrlInput?.value || '').trim();
-    if (!val) {
-      localStorage.removeItem('wedding_site_url');
-      if (siteConfigAlert) {
-        siteConfigAlert.textContent = 'Reset to default website: ' + getSiteBaseUrl();
-        siteConfigAlert.style.color = '#7f677d';
-      }
-    } else {
-      if (!siteOrigin(val)) {
-        siteConfigAlert.textContent = 'Enter the public HTTPS wedding website address.';
-        return;
-      }
-      localStorage.setItem('wedding_site_url', siteOrigin(val));
-      if (siteConfigAlert) {
-        siteConfigAlert.textContent = '✓ Saved website URL: ' + val;
-        siteConfigAlert.style.color = '#1e7039';
-      }
-      showToast('✓ Saved website URL: ' + val);
-    }
-    updateSiteBadge();
-    renderTable(allGuests);
-  };
-
-  window.saveSheetUrl = async function() {
-    const val = (sheetWebappInput?.value || '').trim();
-    if (!val) {
-      localStorage.removeItem('wedding_sheet_webapp_url');
-      if (configAlert) {
-        configAlert.textContent = 'Cleared custom Google Sheet URL.';
-        configAlert.style.color = '#7f677d';
-      }
-      initConnection();
-      return;
-    }
-    if (!val.startsWith('http')) {
-      if (configAlert) {
-        configAlert.textContent = 'Please enter a valid URL starting with https://';
-        configAlert.style.color = '#9c2727';
-      }
-      return;
-    }
-
-    if (configAlert) {
-      configAlert.textContent = 'Testing connection to Google Spreadsheet...';
-      configAlert.style.color = '#512b48';
-    }
-
-    try {
-      const data = await callSheetApi(val, { action: 'get_guests' });
-      localStorage.setItem('wedding_sheet_webapp_url', val);
-      if (configAlert) {
-        configAlert.textContent = `✓ Connected to Google Sheet! Found ${data.guests ? data.guests.length : 0} guest entries.`;
-        configAlert.style.color = '#1e7039';
-      }
-      showToast('✓ Connected to Google Sheet!');
-      setTimeout(() => window.toggleConfig(false), 1500);
-      initConnection();
-    } catch (err) {
-      if (configAlert) {
-        configAlert.textContent = 'Connection test failed: ' + err.message;
-        configAlert.style.color = '#9c2727';
-      }
-    }
-  };
-
-  if (phoneInp) {
-    phoneInp.addEventListener('focus', function() {
-      if (!this.value.trim()) this.value = '+91 ';
-    });
-    phoneInp.addEventListener('input', function() {
-      if (this.value && !this.value.startsWith('+')) {
-        this.value = '+91 ' + this.value.replace(/[^0-9]/g, '');
-      }
-    });
+  // Daily 30-safe counter
+  function todayKey() {
+    const now = new Date();
+    const ist = new Date(now.getTime() + 330 * 60000);
+    return 'wa_daily_sent_' + ist.toISOString().slice(0, 10);
   }
+  function getDailySentCount() {
+    return Number(localStorage.getItem(todayKey()) || '0') || 0;
+  }
+  function bumpDailySentCount(delta = 1) {
+    const next = getDailySentCount() + delta;
+    localStorage.setItem(todayKey(), String(next));
+    updateDailyBadge();
+    return next;
+  }
+  function updateDailyBadge() {
+    if (!dailySentBadge) return;
+    const count = getDailySentCount();
+    dailySentBadge.textContent = `${count} / ${DAILY_SAFE_LIMIT} Today`;
+    dailySentBadge.className = 'daily-badge' + (count >= DAILY_SAFE_LIMIT ? ' cap' : (count >= 22 ? ' warn' : ''));
+  }
+
+  function isWarmupMode() {
+    return (inviteSendModeSel?.value || 'full') === 'warmup';
+  }
+
+  function getPendingPool() {
+    return allGuests.filter(g => !g.inviteSent && parsePhonesClient(g.phone).length > 0);
+  }
+
+  function updateRangePreview() {
+    if (!batchRangePreview) return;
+    const pool = getPendingPool();
+    const start = Math.max(1, parseInt(batchStartInp?.value || '1', 10) || 1);
+    const end = Math.max(start, parseInt(batchEndInp?.value || '30', 10) || 30);
+    const slice = pool.slice(start - 1, end);
+    batchRangePreview.textContent = `${slice.length} pending in batch (${pool.length} total pending w/ WA)`;
+  }
+
+  if (batchStartInp) batchStartInp.addEventListener('input', updateRangePreview);
+  if (batchEndInp) batchEndInp.addEventListener('input', updateRangePreview);
 
   function setCreateMode() {
-    editingToken = null;
-    if (formHeading) formHeading.textContent = 'Create & Send Invitation';
+    editingToken = '';
+    if (form) form.reset();
+    if (gentsInp) gentsInp.value = 2;
+    if (ladiesInp) ladiesInp.value = 2;
+    if (evDareeshCb) evDareeshCb.checked = true;
+    if (evReceptionCb) evReceptionCb.checked = true;
+    if (remarksInp) remarksInp.value = '';
+    if (formTitle) formTitle.textContent = 'Create Guest Invitation';
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `${WA_ICON}<span>Save &amp; Send WhatsApp Invite</span>`;
+      btnSubmit.textContent = 'Save & Send WhatsApp Invite';
     }
-    if (btnCancelEdit) btnCancelEdit.hidden = true;
-    form?.reset();
-    if (phoneInp) phoneInp.value = '+91 ';
-    if (gentsInp) gentsInp.value = '2';
-    if (ladiesInp) ladiesInp.value = '2';
+    if (btnCancelEdit) btnCancelEdit.style.display = 'none';
+    if (btnResetForm) btnResetForm.style.display = 'none';
   }
 
-  function enterEditMode(guest) {
-    if (!guest) return;
+  function setEditMode(guest) {
     editingToken = guest.token || guest.id;
-    if (formHeading) formHeading.textContent = 'Edit Guest Details';
+    if (formTitle) formTitle.textContent = `Edit Guest: ${guest.name}`;
     if (nameInp) nameInp.value = guest.name || '';
     if (phoneInp) phoneInp.value = formatPhoneInput(guest.phone);
-    if (gentsInp) gentsInp.value = String(guest.gentsAllocated ?? 2);
-    if (ladiesInp) ladiesInp.value = String(guest.ladiesAllocated ?? 2);
+    if (gentsInp) gentsInp.value = guest.gentsAllocated ?? 0;
+    if (ladiesInp) ladiesInp.value = guest.ladiesAllocated ?? 0;
+    if (remarksInp) remarksInp.value = guest.remarks || '';
+    const evList = formatEventsBadgeList(guest.events);
+    if (evDareeshCb && evReceptionCb) {
+      if (evList.length) {
+        evDareeshCb.checked = evList.some(x => x.includes('DAREES'));
+        evReceptionCb.checked = evList.some(x => x.includes('RECEPTION'));
+      } else {
+        evDareeshCb.checked = true;
+        evReceptionCb.checked = true;
+      }
+    }
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = '<span>💾 Save Updated Guest</span>';
+      btnSubmit.textContent = '💾 Save Updated Guest';
     }
-    if (btnCancelEdit) btnCancelEdit.hidden = false;
-    showAlert(alertBox, '');
+    if (btnCancelEdit) btnCancelEdit.style.display = 'block';
+    if (btnResetForm) btnResetForm.style.display = 'inline-flex';
     form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    nameInp?.focus();
   }
 
-  if (btnCancelEdit) {
-    btnCancelEdit.addEventListener('click', () => {
-      setCreateMode();
-      showAlert(alertBox, '');
-    });
-  }
+  if (btnResetForm) btnResetForm.addEventListener('click', () => { setCreateMode(); showAlert(alertBox, ''); });
+  if (btnCancelEdit) btnCancelEdit.addEventListener('click', () => { setCreateMode(); showAlert(alertBox, ''); });
 
   async function checkGateway() {
     try {
-      let data = null;
-      if (!useSheetFallback) {
-        data = await hostRequest('wa-status', { method: 'GET' });
-      } else {
-        data = await callSheetApi(getSheetUrl(), { action: 'wa_status' });
-      }
+      const data = await hostRequest('wa-status', { method: 'GET' });
       if (data.connected) {
+        gatewayState = { connected: true, status: 'Ready', phone: data.phone };
         waBadge.className = 'status-badge';
         waBadge.querySelector('.dot').className = 'dot';
         waBadge.querySelector('.dot').style.background = '#28a745';
         waText.textContent = `WhatsApp Connected (${data.phone || 'Ready'})`;
       } else {
+        gatewayState = { connected: false, status: data.error || data.status || 'Offline', restriction: data.restriction || null };
         waBadge.className = 'status-badge err';
         waBadge.querySelector('.dot').className = 'dot err';
         waText.textContent = `WhatsApp Gateway: ${data.error || data.status || 'Offline'}`;
       }
+      return gatewayState;
     } catch (e) {
+      gatewayState = { connected: false, status: 'Unavailable' };
       waBadge.className = 'status-badge err';
       waBadge.querySelector('.dot').className = 'dot err';
       waText.textContent = 'WhatsApp Gateway: Unavailable';
+      return gatewayState;
     }
   }
 
@@ -392,98 +375,189 @@
   }
 
   async function fetchGuests() {
-    if (window.location.protocol === 'file:') {
-      try {
-        const data = await hostRequest('guests', { method: 'GET' });
-        useSheetFallback = false;
-        return data;
-      } catch (_) {
-        useSheetFallback = true;
-        return await callSheetApi(getSheetUrl(), { action: 'get_guests' });
-      }
+    if (isLocalServer() && window.location.protocol !== 'file:') {
+      useSheetFallback = false;
+      return await hostRequest('guests', { method: 'GET' });
     }
     useSheetFallback = false;
-    return await hostRequest('guests', { method: 'GET' });
+    return await callSheetApi(getSheetUrl(), { action: 'get_guests' });
   }
 
-  async function loadDirectory() {
-    try {
-      const data = await fetchGuests();
-      allGuests = Array.isArray(data.guests) ? data.guests : [];
-      const s = computeStats(allGuests, data.stats);
+  function applyDirectoryData(data) {
+    allGuests = Array.isArray(data.guests) ? data.guests : [];
+    const s = computeStats(allGuests, data.stats);
 
-      byId('m-total-guests').textContent = s.totalGuests ?? allGuests.length;
-      byId('m-total-invited').textContent = s.totalAllocated ?? 0;
-      byId('m-sent-wa').textContent = s.invitesSent ?? 0;
-      byId('m-attending').textContent = s.attending ?? 0;
-      byId('m-confirmed-heads').textContent = s.totalConfirmed ?? 0;
-      byId('m-declined').textContent = s.declined ?? 0;
-      byId('guest-count-tag').textContent = `${allGuests.length} Guest${allGuests.length === 1 ? '' : 's'} Recorded`;
+    byId('m-total-guests').textContent = s.totalGuests ?? allGuests.length;
+    byId('m-total-invited').textContent = s.totalAllocated ?? 0;
+    byId('m-sent-wa').textContent = s.invitesSent ?? 0;
+    byId('m-attending').textContent = s.attending ?? 0;
+    byId('m-confirmed-heads').textContent = s.totalConfirmed ?? 0;
+    byId('m-declined').textContent = s.declined ?? 0;
+    byId('guest-count-tag').textContent = `${allGuests.length} Guest${allGuests.length === 1 ? '' : 's'} Recorded`;
 
-      if (useSheetFallback) setSheetBadge('Database: Google Spreadsheet', 'sheet');
-      else if (isLocalServer()) setSheetBadge('Database: Local Excel & JSON', 'local');
-      else if (data.scriptVersion >= 2) {
-        setSheetBadge('Database: Google Spreadsheet (Updated)', 'local');
-        showAlert(actionStatus, '');
-      } else {
-        setSheetBadge('⚠️ Apps Script Old Version (Redeploy Manage Deployments)', 'warn');
-        showAlert(
-          actionStatus,
-          '⚠️ Your Google Apps Script Web App is still on the OLD deployment, so it still sends the old WhatsApp RSVP confirmation. In Google Sheets → Extensions → Apps Script: remove any duplicate old .gs code, paste Wedding-RSVP.gs, Save, then click Deploy → Manage deployments → Edit (✏️) → Version: New version → Deploy.',
-          'error'
-        );
-      }
+    if (isLocalServer()) setSheetBadge('Database: Local Excel & JSON', 'local');
+    else if (data.scriptVersion >= 2) setSheetBadge('Database: Google Spreadsheet (Live)', 'local');
+    else setSheetBadge('⚠️ Apps Script Needs Redeploy', 'warn');
 
-      renderTable(allGuests);
-    } catch (err) {
-      setSheetBadge('Connection Needed', 'warn');
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="8" style="text-align: center; padding: 28px 16px; color: #9c2727;">
-            Could not load guest list: ${escapeHtml(err.message)}
-          </td>
-        </tr>
-      `;
+    updateRangePreview();
+    renderTable(getFilteredGuests());
+  }
+
+  function getFilteredGuests() {
+    const q = (guestSearch?.value || '').trim().toLowerCase();
+    const filterVal = guestFilter?.value || 'all';
+    return allGuests
+      .map((g, idx) => ({ ...g, _rowNum: idx + 1 }))
+      .filter(g => {
+        const status = String(g.rsvpStatus || '').trim();
+        const isAttending = status === 'Yes' || status.includes('قبول');
+        const isDeclined = status === 'No' || status.includes('معذرت');
+        if (filterVal === 'pending' && (isAttending || isDeclined)) return false;
+        if (filterVal === 'attending' && !isAttending) return false;
+        if (filterVal === 'declined' && !isDeclined) return false;
+        if (q) {
+          const evText = formatEventsBadgeList(g.events).join(' ');
+          const hay = `${g.name || ''} ${g.phone || ''} ${g.message || ''} ${g.remarks || ''} ${evText}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+  }
+
+  function updateSelectionUi() {
+    const visible = getFilteredGuests();
+    const visibleTokens = visible.map(g => g.token || g.id).filter(Boolean);
+    const checkedVisibleCount = visibleTokens.filter(t => selectedTokens.has(t)).length;
+
+    if (selectAllCb) {
+      selectAllCb.checked = visibleTokens.length > 0 && checkedVisibleCount === visibleTokens.length;
+      selectAllCb.indeterminate = checkedVisibleCount > 0 && checkedVisibleCount < visibleTokens.length;
     }
+
+    const selectedWithPhone = allGuests.filter(g => selectedTokens.has(g.token || g.id) && parsePhonesClient(g.phone).length > 0);
+    const totalSelected = selectedTokens.size;
+    if (floatingDock) floatingDock.classList.toggle('show', totalSelected > 0);
+    if (floatSelectedCount) {
+      floatSelectedCount.textContent = `☑ ${totalSelected} Selected` + (selectedWithPhone.length !== totalSelected ? ` (${selectedWithPhone.length} w/ WA)` : '');
+    }
+    if (floatSendRsvp) floatSendRsvp.disabled = batchRunning || selectedWithPhone.length === 0;
+    if (floatSendReminder) floatSendReminder.disabled = batchRunning || selectedWithPhone.length === 0;
+  }
+
+  if (guestSearch) guestSearch.addEventListener('input', () => { lastCheckedVisibleIdx = null; renderTable(getFilteredGuests()); });
+  if (guestFilter) guestFilter.addEventListener('change', () => { lastCheckedVisibleIdx = null; renderTable(getFilteredGuests()); });
+
+  if (selectAllCb) {
+    selectAllCb.addEventListener('change', () => {
+      const visible = getFilteredGuests();
+      visible.forEach(g => {
+        const t = g.token || g.id;
+        if (!t) return;
+        if (selectAllCb.checked) selectedTokens.add(t);
+        else selectedTokens.delete(t);
+      });
+      renderTable(visible);
+    });
+  }
+  if (floatSelectVisible) {
+    floatSelectVisible.addEventListener('click', () => {
+      const visible = getFilteredGuests();
+      visible.forEach(g => { const t = g.token || g.id; if (t) selectedTokens.add(t); });
+      renderTable(visible);
+      showToast(`Selected ${visible.length} visible guest(s)`);
+    });
+  }
+  if (floatClearSelection) {
+    floatClearSelection.addEventListener('click', () => {
+      selectedTokens.clear();
+      lastCheckedVisibleIdx = null;
+      renderTable(getFilteredGuests());
+    });
+  }
+
+  function buildDirectWhatsAppUrl(g, token) {
+    const phones = parsePhonesClient(g.phone);
+    if (!phones.length) return '';
+    const primaryDigits = phones[0].replace(/[^\d]/g, '');
+    const link = getCleanInviteUrl(token);
+    const evList = formatEventsBadgeList(g.events);
+    const fnLine = evList.length
+      ? `Functions Invited:\n${evList.map(x => '• ' + x).join('\n')}`
+      : `Invited: ${g.gentsAllocated || 0} Gents & ${g.ladiesAllocated || 0} Ladies`;
+    const remLine = g.remarks ? `\nNote: ${g.remarks}` : '';
+    const text = [
+      `Baad Afzalus Salam ${g.name || 'Honoured Guest'},`,
+      '',
+      'With immense joy, *Mrs. Arwaben & Mulla Mukarrambhai Rangwala & Family* invite you to celebrate the wedding ceremony of:',
+      '*Dr. Rabab & Quaidjohar · Zainab & Mustafa*',
+      '',
+      '*Date:* Sunday, 17th January 2027 (10th Shaban-ul-Kareem 1448 AH)',
+      '*Time:* 7:30 PM',
+      '*Venue:* SIYS Ground, Opp. T & TV School, Nanpura, Surat',
+      '',
+      fnLine + remLine,
+      '',
+      'Kindly open your personal invitation & confirm RSVP here:',
+      link
+    ].join('\n');
+    return `https://wa.me/${primaryDigits}?text=${encodeURIComponent(text)}`;
   }
 
   function renderTable(list) {
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #826a7e; padding: 24px;">No guests added yet. Create an invitation on the left or upload an Excel/CSV sheet above!</td></tr>';
+      const emptyMsg = allGuests.length
+        ? 'No guests match your search/filter.'
+        : 'No guests added yet. Create an invitation on the left or upload an Excel/CSV sheet above!';
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:#826a7e;padding:24px;">${emptyMsg}</td></tr>`;
+      updateSelectionUi();
       return;
     }
 
-    tbody.innerHTML = list.map(g => {
+    tbody.innerHTML = list.map((g, i) => {
+      const rowNum = g._rowNum || (i + 1);
       const token = g.token || g.id;
+      const isChecked = selectedTokens.has(token);
+      const phones = parsePhonesClient(g.phone);
+      const hasWa = phones.length > 0;
       const isAttending = g.rsvpStatus === 'Yes' || String(g.rsvpStatus).includes('قبول');
       const isDeclined = g.rsvpStatus === 'No' || String(g.rsvpStatus).includes('معذرت');
-      let rsvpClass = 'tag-pending';
-      let rsvpText = 'Pending ⏳';
+      let rsvpClass = 'tag-pending', rsvpText = 'Pending ⏳';
       if (isAttending) { rsvpClass = 'tag-attending'; rsvpText = 'Attending ✓'; }
       else if (isDeclined) { rsvpClass = 'tag-declined'; rsvpText = 'Declined ✕'; }
 
       const waSentBadge = g.inviteSent
-        ? '<span style="color: #1e7039; font-weight: 600;">✓ Sent</span>'
-        : '<span style="color: #826a7e;">Not Sent</span>';
+        ? '<span style="color:#1e7039;font-weight:600;">✓ Sent</span>'
+        : '<span style="color:#826a7e;">Not Sent</span>';
 
       const confirmedTxt = isAttending
         ? `<strong>${(Number(g.confirmedGents) || 0) + (Number(g.confirmedLadies) || 0)}</strong> (${g.confirmedGents || 0}M / ${g.confirmedLadies || 0}L)`
         : '—';
 
-      const attendedBtn = `<button type="button" class="btn-mini ${g.attended ? 'btn-mini-attended' : ''}" data-toggle-attended="${escapeHtml(token)}" title="Mark whether guest attended the wedding">${g.attended ? '✓ Attended' : 'Mark Came'}</button>`;
+      const evBadges = formatEventsBadgeList(g.events).map(x => `<span class="tag-fn">${escapeHtml(x)}</span>`).join('');
+      const remBadge = g.remarks ? `<span class="tag-rem">Note: ${escapeHtml(g.remarks)}</span>` : '';
+      const phoneHtml = phones.length
+        ? phones.map(p => `<div><code>${escapeHtml(p)}</code></div>`).join('')
+        : `<code>${escapeHtml(g.phone || '—')}</code>`;
 
+      const attendedBtn = `<button type="button" class="btn-mini ${g.attended ? 'btn-mini-attended' : ''}" data-toggle-attended="${escapeHtml(token)}">${g.attended ? '✓ Attended' : 'Mark Came'}</button>`;
       const thankLabel = g.postWeddingThankYouSent ? '✓ Thanked' : '💐 Thank You';
-      const thankBtn = `<button type="button" class="btn-mini ${g.postWeddingThankYouSent ? 'btn-mini-thanked' : ''}" data-thank-guest="${escapeHtml(token)}" ${!g.phone || g.postWeddingThankYouSent ? 'disabled' : ''} title="${g.postWeddingThankYouSent ? 'Post-wedding thank-you already sent' : 'Send post-wedding thank-you on WhatsApp'}">${thankLabel}</button>`;
-
+      const thankBtn = `<button type="button" class="btn-mini ${g.postWeddingThankYouSent ? 'btn-mini-thanked' : ''}" data-thank-guest="${escapeHtml(token)}" ${!hasWa || g.postWeddingThankYouSent ? 'disabled' : ''}>${thankLabel}</button>`;
       const inviteUrl = getCleanInviteUrl(token);
+      const waDirectUrl = buildDirectWhatsAppUrl(g, token);
+      const waDirectBtn = waDirectUrl
+        ? `<a href="${escapeHtml(waDirectUrl)}" target="_blank" rel="noopener noreferrer" class="btn-mini" style="background:#e9f6ec;border-color:#9bd1a7;color:#165e2d;" title="Open WhatsApp chat manually">💬 Chat</a>`
+        : `<button type="button" class="btn-mini" disabled>💬 Chat</button>`;
 
       return `
-        <tr>
+        <tr class="${isChecked ? 'is-selected' : ''}">
+          <td style="text-align:center;"><input type="checkbox" class="guest-cb row-select-cb" data-token="${escapeHtml(token)}" data-vidx="${i}" ${isChecked ? 'checked' : ''} aria-label="Select ${escapeHtml(g.name)}"></td>
+          <td style="color:#7f677d;font-size:12.5px;">${rowNum}</td>
           <td>
             <strong>${escapeHtml(g.name)}</strong>
-            ${g.message ? `<div style="font-size: 12px; color: #6d546b; font-style: italic; margin-top: 2px;">💬 "${escapeHtml(g.message)}"</div>` : ''}
+            <div>${evBadges}${remBadge}</div>
+            ${g.message ? `<div style="font-size:12px;color:#6d546b;font-style:italic;margin-top:2px;">💬 "${escapeHtml(g.message)}"</div>` : ''}
           </td>
-          <td><code>${escapeHtml(formatPhoneInput(g.phone))}</code></td>
+          <td>${phoneHtml}</td>
           <td>${g.gentsAllocated || 0}M / ${g.ladiesAllocated || 0}L</td>
           <td>${waSentBadge}</td>
           <td><span class="tag-status ${rsvpClass}">${rsvpText}</span></td>
@@ -491,65 +565,77 @@
           <td>${attendedBtn}</td>
           <td>
             <div class="action-icons">
-              <button type="button" class="btn-mini" data-invite-guest="${escapeHtml(token)}" ${!g.phone ? 'disabled' : ''} title="Send WhatsApp Invite">📲 Invite</button>
-              <button type="button" class="btn-mini" data-remind-guest="${escapeHtml(token)}" ${!g.phone || isDeclined ? 'disabled' : ''} title="Send WhatsApp Reminder">☀️ Remind</button>
+              ${waDirectBtn}
+              <button type="button" class="btn-mini" data-invite-guest="${escapeHtml(token)}" ${!hasWa ? 'disabled' : ''}>📲 Invite</button>
+              <button type="button" class="btn-mini" data-remind-guest="${escapeHtml(token)}" ${!hasWa || isDeclined ? 'disabled' : ''}>☀️ Remind</button>
               ${thankBtn}
-              <button type="button" class="btn-mini" data-edit-guest="${escapeHtml(token)}" title="Edit Guest Name, Phone or Counts">✏️ Edit</button>
-              <button type="button" class="btn-mini" data-copy-link="${escapeHtml(inviteUrl)}" title="Copy Personalized Link">🔗 Copy</button>
-              <a href="${escapeHtml(inviteUrl)}" target="_blank" class="btn-mini" title="Preview Invitation">↗</a>
-              <button type="button" class="btn-mini btn-mini-del" data-delete-guest="${escapeHtml(token)}" title="Delete Guest">✕</button>
+              <button type="button" class="btn-mini" data-edit-guest="${escapeHtml(token)}">✏️ Edit</button>
+              <button type="button" class="btn-mini" data-copy-link="${escapeHtml(inviteUrl)}">🔗 Copy</button>
+              <a href="${escapeHtml(inviteUrl)}" target="_blank" class="btn-mini">↗</a>
+              <button type="button" class="btn-mini btn-mini-del" data-delete-guest="${escapeHtml(token)}">✕</button>
             </div>
           </td>
         </tr>
       `;
     }).join('');
+    updateSelectionUi();
   }
 
-  async function createOrUpdateGuest(payload, isEdit) {
-    if (useSheetFallback) {
-      if (isEdit) {
-        return await callSheetApi(getSheetUrl(), {
-          action: 'edit_guest',
-          token: payload.token,
-          name: payload.name,
-          phone: payload.phone,
-          g: payload.gents,
-          l: payload.ladies
-        });
+  async function loadDirectory(manualRefresh = false) {
+    if (btnRefreshDir && manualRefresh) {
+      btnRefreshDir.disabled = true;
+      btnRefreshDir.textContent = 'Refreshing...';
+    }
+    if (!allGuests.length) {
+      try {
+        const cached = JSON.parse(localStorage.getItem('wedding_guests_cache') || 'null');
+        if (cached && Array.isArray(cached.guests) && cached.guests.length) applyDirectoryData(cached);
+      } catch (_) {}
+    }
+    try {
+      const data = await fetchGuests();
+      try { localStorage.setItem('wedding_guests_cache', JSON.stringify(data)); } catch (_) {}
+      applyDirectoryData(data);
+      if (manualRefresh) showToast(`✓ Refreshed (${data.guests?.length || 0} guests)`);
+    } catch (err) {
+      if (!allGuests.length) {
+        setSheetBadge('Connection Needed', 'warn');
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:28px 16px;color:#9c2727;">Could not load guest list: ${escapeHtml(err.message)}</td></tr>`;
+      } else {
+        setSheetBadge('⚠️ Cached Data', 'warn');
       }
-      return await callSheetApi(getSheetUrl(), {
-        action: 'create_invite',
-        name: payload.name,
-        phone: payload.phone,
-        g: payload.gents,
-        l: payload.ladies,
-        importOnly: payload.importOnly === true,
-        siteUrl: getSiteBaseUrl()
-      });
+    } finally {
+      if (btnRefreshDir) {
+        btnRefreshDir.disabled = false;
+        btnRefreshDir.textContent = '🔄 Refresh';
+      }
     }
+  }
 
+  if (btnRefreshDir) btnRefreshDir.addEventListener('click', () => loadDirectory(true));
+
+  async function createOrUpdateGuest(payload, isEdit) {
     if (isEdit) {
-      return await hostRequest('edit-guest', {
-        method: 'POST',
-        body: JSON.stringify({ ...payload, siteUrl: getSiteBaseUrl() })
-      });
+      if (isLocalServer()) {
+        return await hostRequest('edit-guest', { method: 'POST', body: JSON.stringify({ ...payload, siteUrl: getSiteBaseUrl() }) });
+      }
+      return await hostRequest('edit-guest', { method: 'POST', body: JSON.stringify({ ...payload, siteUrl: getSiteBaseUrl() }) });
     }
-    return await hostRequest('guests', {
-      method: 'POST',
-      body: JSON.stringify({ ...payload, siteUrl: getSiteBaseUrl() })
-    });
+    return await hostRequest('guests', { method: 'POST', body: JSON.stringify({ ...payload, siteUrl: getSiteBaseUrl() }) });
   }
 
   if (form) {
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const name = (nameInp?.value || '').trim();
-      const phone = (phoneInp?.value || '').trim();
+      const phones = parsePhonesClient(phoneInp?.value || '');
       const gents = parseInt(gentsInp?.value || '0', 10);
       const ladies = parseInt(ladiesInp?.value || '0', 10);
+      const events = buildEventsFromForm(gents, ladies);
+      const remarks = (remarksInp?.value || '').trim();
 
-      if (!name || !phone) {
-        showAlert(alertBox, 'Please enter Guest Name and WhatsApp Number.', 'error');
+      if (!name || !phones.length) {
+        showAlert(alertBox, 'Please enter Guest Name and at least one valid WhatsApp Number.', 'error');
         return;
       }
       if (gents + ladies < 1) {
@@ -557,6 +643,7 @@
         return;
       }
 
+      const formattedPhones = phones.join(', ');
       const wasEditing = editingToken;
       btnSubmit.disabled = true;
       btnSubmit.textContent = wasEditing ? 'Saving Changes...' : 'Saving & Sending WhatsApp...';
@@ -564,41 +651,30 @@
 
       try {
         const res = await createOrUpdateGuest(
-          wasEditing ? { token: wasEditing, name, phone, gents, ladies } : { name, phone, gents, ladies },
+          wasEditing
+            ? { token: wasEditing, name, phone: formattedPhones, gents, ladies, events, remarks }
+            : { name, phone: formattedPhones, gents, ladies, events, remarks },
           Boolean(wasEditing)
         );
-
         await loadDirectory();
-        const savedToken = wasEditing || res.guest?.token || res.token || (res.url?.match(/invite=([^&]+)/)?.[1]) || '';
+        const savedToken = wasEditing || res.guest?.token || res.token || '';
         const inviteLink = savedToken ? getCleanInviteUrl(savedToken) : (res.url || '');
-
         if (wasEditing) {
-          showAlert(alertBox, `✓ Updated "${name}". Their invitation link automatically reflects the new details.`, 'success');
+          showAlert(alertBox, `✓ Updated "${name}".`, 'success');
           showToast(`✓ Updated ${name}`);
-          setCreateMode();
         } else {
-          const waStatus = res.status || res.messageStatus || 'Sent';
-          const needsGsUpdate = Boolean(res.needsAppsScriptUpdate || res.sheetResult?.needsAppsScriptUpdate);
-          if (needsGsUpdate) {
-            showAlert(
-              alertBox,
-              `Saved "${name}" (${inviteLink}), but your Google Apps Script deployment is still on the old version (which sends the script.google.com link). Redeploy Wedding-RSVP.gs in Google Apps Script (Deploy → Manage deployments → New version).`,
-              'error'
-            );
-            showToast('Update Google Apps Script deployment to use the new invite message & link!', 6000);
-          } else {
-            showAlert(
-              alertBox,
-              waStatus.startsWith('Queued') ? `Saved ${name}. WhatsApp invitation queued.` : waStatus === 'Failed'
-                ? `Saved "${name}", but WhatsApp delivery failed (${res.waResult?.error || 'check gateway'}). You can resend from the table.`
-                : `✓ Saved "${name}" & WhatsApp invitation sent to ${phone}!`,
-              waStatus === 'Failed' ? 'error' : 'success'
-            );
-            showToast(`✓ Invitation created for ${name}`);
-          }
-          setCreateMode();
+          const waStatus = res.status || 'Sent';
+          showAlert(
+            alertBox,
+            waStatus === 'Failed'
+              ? `Saved "${name}", but WhatsApp delivery failed (${res.waResult?.error || 'check gateway'}).`
+              : `✓ Saved "${name}" & sent WhatsApp invitation to ${phones.length} number(s)!`,
+            waStatus === 'Failed' ? 'error' : 'success'
+          );
+          if (waStatus !== 'Failed') bumpDailySentCount(phones.length);
+          showToast(`✓ Invitation saved for ${name}`);
         }
-
+        setCreateMode();
         if (inviteLink && resBox && resUrl && resPreview) {
           resUrl.value = inviteLink;
           resPreview.href = inviteLink;
@@ -607,387 +683,503 @@
       } catch (err) {
         showAlert(alertBox, err.message || 'Could not save guest.', 'error');
         btnSubmit.disabled = false;
-        btnSubmit.innerHTML = wasEditing
-          ? '<span>💾 Save Updated Guest</span>'
-          : `${WA_ICON}<span>Save &amp; Send WhatsApp Invite</span>`;
+        btnSubmit.textContent = wasEditing ? '💾 Save Updated Guest' : 'Save & Send WhatsApp Invite';
       }
     });
-  }
-
-  async function copyLink(link) {
-    try {
-      await navigator.clipboard.writeText(link);
-      showToast('✓ Copied: ' + link, 3500);
-    } catch (_) {
-      prompt('Personalized Invitation Link:', link);
-    }
   }
 
   if (btnCopy) {
-    btnCopy.addEventListener('click', () => copyLink(resUrl.value));
+    btnCopy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(resUrl.value);
+        showToast('✓ Copied link');
+      } catch (_) {
+        prompt('Personalized Invitation Link:', resUrl.value);
+      }
+    });
   }
 
-  // Delegated row actions
+  function isGatewayBlockedError(err) {
+    const msg = String(err?.message || '').toLowerCase();
+    return err?.status === 409 || err?.code === 'GATEWAY_BLOCKED' || msg.includes('timelock') || msg.includes('restrict') || msg.includes('blocked') || msg.includes('disconnect');
+  }
+
+  async function runPacedWaBatch(guestsList, modeLabel, sendOneFn) {
+    if (batchRunning || !guestsList.length) return;
+    batchRunning = true;
+    stopBatchRequested = false;
+    if (btnStopBatch) {
+      btnStopBatch.style.display = 'inline-flex';
+      btnStopBatch.disabled = false;
+      btnStopBatch.textContent = '⏹ Stop Batch';
+    }
+    updateSelectionUi();
+
+    let sent = 0, failed = 0;
+    try {
+      for (let i = 0; i < guestsList.length; i++) {
+        if (stopBatchRequested) {
+          showAlert(actionStatus, `⏹ Stopped ${modeLabel} batch after sending ${sent} of ${guestsList.length}.`, 'error');
+          break;
+        }
+        const g = guestsList[i];
+        showAlert(actionStatus, `${modeLabel}: Sending ${i + 1} of ${guestsList.length} (${g.name})... Keep this page open.`);
+        try {
+          const r = await sendOneFn(g);
+          sent++;
+          bumpDailySentCount(r?.sentCount || parsePhonesClient(g.phone).length || 1);
+        } catch (err) {
+          failed++;
+          if (isGatewayBlockedError(err)) {
+            showAlert(actionStatus, `⛔ Stopped automatically to protect WhatsApp: ${err.message}`, 'error');
+            checkGateway();
+            break;
+          }
+        }
+        if (i < guestsList.length - 1 && !stopBatchRequested) {
+          const needCooldown = (sent > 0 && sent % BATCH_COOLDOWN_EVERY === 0);
+          const waitMs = needCooldown
+            ? BATCH_COOLDOWN_MS
+            : (BATCH_DELAY_MIN_MS + Math.floor(Math.random() * (BATCH_DELAY_MAX_MS - BATCH_DELAY_MIN_MS)));
+          showAlert(
+            actionStatus,
+            needCooldown
+              ? `Sent ${sent}/${guestsList.length}. Anti-ban 5-min cooldown active...`
+              : `Sent ${sent}/${guestsList.length}. Waiting ${Math.round(waitMs / 1000)}s human-like interval...`
+          );
+          await sleep(waitMs);
+        }
+      }
+      if (!stopBatchRequested) {
+        showAlert(actionStatus, `✓ ${modeLabel} finished: ${sent} sent, ${failed} failed.`);
+      }
+    } finally {
+      batchRunning = false;
+      if (btnStopBatch) btnStopBatch.style.display = 'none';
+      await loadDirectory();
+      updateSelectionUi();
+    }
+  }
+
+  if (btnStopBatch) {
+    btnStopBatch.addEventListener('click', () => {
+      stopBatchRequested = true;
+      btnStopBatch.disabled = true;
+      btnStopBatch.textContent = 'Stopping...';
+    });
+  }
+
+  if (btnResendPending) {
+    btnResendPending.addEventListener('click', async () => {
+      const pool = getPendingPool();
+      const start = Math.max(1, parseInt(batchStartInp?.value || '1', 10) || 1);
+      const end = Math.max(start, parseInt(batchEndInp?.value || '30', 10) || 30);
+      const slice = pool.slice(start - 1, end);
+      if (!slice.length) {
+        showToast('No pending guests with WhatsApp numbers in that row range.');
+        return;
+      }
+      const warmup = isWarmupMode();
+      await runPacedWaBatch(slice, warmup ? 'Warmup Save-the-Date' : 'Invitations', async g => {
+        const res = await hostRequest('send-invite', {
+          method: 'POST',
+          body: JSON.stringify({
+            token: g.token || g.id,
+            name: g.name,
+            phone: g.phone,
+            gents: g.gentsAllocated,
+            ladies: g.ladiesAllocated,
+            events: g.events || '',
+            remarks: g.remarks || '',
+            warmup,
+            siteUrl: getSiteBaseUrl()
+          })
+        });
+        g.inviteSent = true;
+        return res;
+      });
+    });
+  }
+
+  if (floatSendRsvp) {
+    floatSendRsvp.addEventListener('click', async () => {
+      const targets = allGuests.filter(g => selectedTokens.has(g.token || g.id) && parsePhonesClient(g.phone).length > 0);
+      if (!targets.length) return;
+      const warmup = isWarmupMode();
+      await runPacedWaBatch(targets, warmup ? 'Selected Warmup' : 'Selected Invites', async g => {
+        return await hostRequest('send-invite', {
+          method: 'POST',
+          body: JSON.stringify({
+            token: g.token || g.id,
+            name: g.name,
+            phone: g.phone,
+            gents: g.gentsAllocated,
+            ladies: g.ladiesAllocated,
+            events: g.events || '',
+            remarks: g.remarks || '',
+            warmup,
+            siteUrl: getSiteBaseUrl()
+          })
+        });
+      });
+    });
+  }
+
+  if (floatSendReminder) {
+    floatSendReminder.addEventListener('click', async () => {
+      const targets = allGuests.filter(g =>
+        selectedTokens.has(g.token || g.id) &&
+        parsePhonesClient(g.phone).length > 0 &&
+        g.rsvpStatus !== 'No'
+      );
+      if (!targets.length) return;
+      const note = (schedNoteInp?.value || '').trim();
+      await runPacedWaBatch(targets, 'Selected Reminders', async g => {
+        return await hostRequest('remind-guest', {
+          method: 'POST',
+          body: JSON.stringify({
+            token: g.token || g.id,
+            name: g.name,
+            phone: g.phone,
+            gents: g.gentsAllocated,
+            ladies: g.ladiesAllocated,
+            events: g.events || '',
+            remarks: g.remarks || '',
+            rsvpStatus: g.rsvpStatus,
+            customNote: note,
+            siteUrl: getSiteBaseUrl()
+          })
+        });
+      });
+    });
+  }
+
+  if (btnSendReminders) {
+    btnSendReminders.addEventListener('click', async () => {
+      const targets = allGuests.filter(g => (g.rsvpStatus === 'Yes' || String(g.rsvpStatus).includes('قبول')) && parsePhonesClient(g.phone).length > 0);
+      if (!targets.length) {
+        showToast('No confirmed attending guests with WhatsApp numbers yet.');
+        return;
+      }
+      const note = (schedNoteInp?.value || '').trim();
+      await runPacedWaBatch(targets, 'Attending Reminders', async g => {
+        return await hostRequest('remind-guest', {
+          method: 'POST',
+          body: JSON.stringify({
+            token: g.token || g.id,
+            name: g.name,
+            phone: g.phone,
+            gents: g.gentsAllocated,
+            ladies: g.ladiesAllocated,
+            events: g.events || '',
+            remarks: g.remarks || '',
+            rsvpStatus: g.rsvpStatus,
+            customNote: note,
+            siteUrl: getSiteBaseUrl()
+          })
+        });
+      });
+    });
+  }
+
+  if (btnSendThankYous) {
+    btnSendThankYous.addEventListener('click', async () => {
+      const targets = allGuests.filter(g => !g.postWeddingThankYouSent && parsePhonesClient(g.phone).length > 0 && (g.attended || g.rsvpStatus === 'Yes'));
+      if (!targets.length) {
+        showToast('No eligible guests for post-wedding thank-you.');
+        return;
+      }
+      await runPacedWaBatch(targets, 'Post-Wedding Thank-Yous', async g => {
+        return await hostRequest('thank-guest', {
+          method: 'POST',
+          body: JSON.stringify({ token: g.token || g.id, name: g.name, phone: g.phone })
+        });
+      });
+    });
+  }
+
+  // Row Actions & Shift-Click Selection
   if (tbody) {
     tbody.addEventListener('click', async event => {
-      const btn = event.target.closest('button');
-      if (!btn || btn.disabled) return;
-
-      if (btn.dataset.copyLink) {
-        return copyLink(btn.dataset.copyLink);
-      }
-
-      if (btn.dataset.editGuest) {
-        const guest = allGuests.find(g => (g.token || g.id) === btn.dataset.editGuest);
-        return enterEditMode(guest);
-      }
-
-      if (btn.dataset.inviteGuest) {
-        const token = btn.dataset.inviteGuest;
-        const guest = allGuests.find(g => (g.token || g.id) === token);
-        if (!guest || !confirm(`Send official WhatsApp invitation with link to ${guest.name} (${formatPhoneInput(guest.phone)})?`)) return;
-        btn.disabled = true;
-        showToast(`Sending WhatsApp invite to ${guest.name}...`);
-        try {
-          if (useSheetFallback) {
-            await callSheetApi(getSheetUrl(), { action: 'send_invite', token, siteUrl: getSiteBaseUrl() });
-          } else {
-            await hostRequest('send-invite', {
-              method: 'POST',
-              body: JSON.stringify({ id: token, token, phone: guest.phone, siteUrl: getSiteBaseUrl() })
-            });
+      const cb = event.target.closest('.row-select-cb');
+      if (cb) {
+        const tok = cb.dataset.token;
+        const vidx = parseInt(cb.dataset.vidx || '-1', 10);
+        if (event.shiftKey && lastCheckedVisibleIdx !== null && vidx >= 0) {
+          const visible = getFilteredGuests();
+          const [lo, hi] = lastCheckedVisibleIdx <= vidx ? [lastCheckedVisibleIdx, vidx] : [vidx, lastCheckedVisibleIdx];
+          for (let k = lo; k <= hi; k++) {
+            const t = visible[k] && (visible[k].token || visible[k].id);
+            if (t) {
+              if (cb.checked) selectedTokens.add(t);
+              else selectedTokens.delete(t);
+            }
           }
-          showToast(`✓ WhatsApp invitation sent to ${guest.name}!`, 4000);
+          lastCheckedVisibleIdx = vidx;
+          renderTable(visible);
+        } else {
+          if (cb.checked) selectedTokens.add(tok);
+          else selectedTokens.delete(tok);
+          lastCheckedVisibleIdx = vidx >= 0 ? vidx : null;
+          cb.closest('tr')?.classList.toggle('is-selected', cb.checked);
+          updateSelectionUi();
+        }
+        return;
+      }
+
+      const inviteBtn = event.target.closest('[data-invite-guest]');
+      if (inviteBtn) {
+        const tok = inviteBtn.dataset.inviteGuest;
+        const g = allGuests.find(x => (x.token || x.id) === tok);
+        if (!g) return;
+        inviteBtn.disabled = true;
+        try {
+          const warmup = isWarmupMode();
+          const res = await hostRequest('send-invite', {
+            method: 'POST',
+            body: JSON.stringify({
+              token: tok,
+              name: g.name,
+              phone: g.phone,
+              gents: g.gentsAllocated,
+              ladies: g.ladiesAllocated,
+              events: g.events || '',
+              remarks: g.remarks || '',
+              warmup,
+              siteUrl: getSiteBaseUrl()
+            })
+          });
+          bumpDailySentCount(res.sentCount || 1);
+          showToast(`✓ Sent invite to ${g.name} (${res.sentCount} number(s))`);
           await loadDirectory();
         } catch (err) {
-          showToast('Error: ' + err.message, 5000);
+          showToast(err.message, 4500);
+          inviteBtn.disabled = false;
+        }
+        return;
+      }
+
+      const remindBtn = event.target.closest('[data-remind-guest]');
+      if (remindBtn) {
+        const tok = remindBtn.dataset.remindGuest;
+        const g = allGuests.find(x => (x.token || x.id) === tok);
+        if (!g) return;
+        remindBtn.disabled = true;
+        try {
+          const res = await hostRequest('remind-guest', {
+            method: 'POST',
+            body: JSON.stringify({
+              token: tok,
+              name: g.name,
+              phone: g.phone,
+              gents: g.gentsAllocated,
+              ladies: g.ladiesAllocated,
+              events: g.events || '',
+              remarks: g.remarks || '',
+              rsvpStatus: g.rsvpStatus,
+              customNote: (schedNoteInp?.value || '').trim(),
+              siteUrl: getSiteBaseUrl()
+            })
+          });
+          bumpDailySentCount(res.sentCount || 1);
+          showToast(`✓ Reminder sent to ${g.name}`);
+        } catch (err) {
+          showToast(err.message, 4500);
         } finally {
-          btn.disabled = false;
+          remindBtn.disabled = false;
         }
         return;
       }
 
-      if (btn.dataset.remindGuest) {
-        const token = btn.dataset.remindGuest;
-        const guest = allGuests.find(g => (g.token || g.id) === token);
-        if (!guest || !confirm(`Send a WhatsApp reminder to ${guest.name} (${formatPhoneInput(guest.phone)})?`)) return;
-        btn.disabled = true;
-        const requestId = globalThis.crypto?.randomUUID?.() || ('reminder-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+      const thankBtn = event.target.closest('[data-thank-guest]');
+      if (thankBtn) {
+        const tok = thankBtn.dataset.thankGuest;
+        const g = allGuests.find(x => (x.token || x.id) === tok);
+        if (!g) return;
+        thankBtn.disabled = true;
         try {
-          const result = useSheetFallback
-            ? await callSheetApi(getSheetUrl(), { action: 'remind_guest', token, requestId })
-            : await hostRequest('remind-guest', {
-                method: 'POST',
-                body: JSON.stringify({ token, requestId, siteUrl: getSiteBaseUrl() })
-              });
-          if (result.success !== true) throw Error(result.error || 'Reminder was not confirmed.');
-          showToast(result.sentCount ? `✓ Reminder sent to ${guest.name}` : `Reminder already sent to ${guest.name}`);
+          const res = await hostRequest('thank-guest', {
+            method: 'POST',
+            body: JSON.stringify({ token: tok, name: g.name, phone: g.phone })
+          });
+          bumpDailySentCount(res.sentCount || 1);
+          showToast(`✓ Thank-you sent to ${g.name}`);
           await loadDirectory();
         } catch (err) {
-          showToast(err.message, 5000);
-        } finally {
-          btn.disabled = false;
+          showToast(err.message, 4500);
+          thankBtn.disabled = false;
         }
         return;
       }
 
-      if (btn.dataset.thankGuest) {
-        const token = btn.dataset.thankGuest;
-        const guest = allGuests.find(g => (g.token || g.id) === token);
-        if (!guest) return;
-        const beforeWeddingEnd = Date.now() < WEDDING_OVER_TS;
-        const promptMsg = beforeWeddingEnd
-          ? `The wedding is on 17 Jan 2027. Send post-wedding thank-you WhatsApp to ${guest.name} (${formatPhoneInput(guest.phone)}) now?`
-          : `Send post-wedding thank-you WhatsApp to ${guest.name} (${formatPhoneInput(guest.phone)})?`;
-        if (!confirm(promptMsg)) return;
-        btn.disabled = true;
+      const attendBtn = event.target.closest('[data-toggle-attended]');
+      if (attendBtn) {
+        const tok = attendBtn.dataset.toggleAttended;
+        const g = allGuests.find(x => (x.token || x.id) === tok);
+        if (!g) return;
+        attendBtn.disabled = true;
         try {
-          const result = useSheetFallback
-            ? await callSheetApi(getSheetUrl(), { action: 'thank_guest', token })
-            : await hostRequest('thank-guest', {
-                method: 'POST',
-                body: JSON.stringify({ token, requestId: 'wedding-thanks' })
-              });
-          if (result.success !== true) throw Error(result.error || 'Could not send thank-you message.');
-          showToast(result.sentCount ? `✓ Post-wedding thank-you sent to ${guest.name}` : `Already sent to ${guest.name}`);
+          await createOrUpdateGuest({ token: tok, attended: !g.attended }, true);
           await loadDirectory();
         } catch (err) {
-          showToast(err.message, 5000);
-          btn.disabled = false;
+          showToast(err.message, 4000);
+          attendBtn.disabled = false;
         }
         return;
       }
 
-      if (btn.dataset.toggleAttended) {
-        const token = btn.dataset.toggleAttended;
-        const guest = allGuests.find(g => (g.token || g.id) === token);
-        if (!guest) return;
-        btn.disabled = true;
+      const editBtn = event.target.closest('[data-edit-guest]');
+      if (editBtn) {
+        const tok = editBtn.dataset.editGuest;
+        const g = allGuests.find(x => (x.token || x.id) === tok);
+        if (g) setEditMode(g);
+        return;
+      }
+
+      const copyBtn = event.target.closest('[data-copy-link]');
+      if (copyBtn) {
         try {
-          const nextAttended = !guest.attended;
-          const res = useSheetFallback
-            ? await callSheetApi(getSheetUrl(), { action: 'edit_guest', token, attended: String(nextAttended) })
-            : await hostRequest('edit-guest', {
-                method: 'POST',
-                body: JSON.stringify({ token, attended: nextAttended })
-              });
-          const autoMsg = res.autoThankYou?.sentCount ? ' & thank-you sent!' : '';
-          showToast(`✓ Marked ${guest.name} as ${nextAttended ? 'Attended' : 'Not Attended'}${autoMsg}`);
-          await loadDirectory();
-        } catch (err) {
-          showToast(err.message, 5000);
-          btn.disabled = false;
+          await navigator.clipboard.writeText(copyBtn.dataset.copyLink);
+          showToast('✓ Copied invite link');
+        } catch (_) {
+          prompt('Copy link:', copyBtn.dataset.copyLink);
         }
         return;
       }
 
-      if (btn.dataset.deleteGuest) {
-        const token = btn.dataset.deleteGuest;
-        const guest = allGuests.find(g => (g.token || g.id) === token);
-        const name = guest?.name || 'this guest';
-        if (!confirm(`Are you sure you want to remove "${name}" from the register?`)) return;
-        btn.disabled = true;
+      const delBtn = event.target.closest('[data-delete-guest]');
+      if (delBtn) {
+        const tok = delBtn.dataset.deleteGuest;
+        if (!confirm('Remove this guest from the directory?')) return;
+        delBtn.disabled = true;
         try {
-          if (useSheetFallback) {
-            await callSheetApi(getSheetUrl(), { action: 'delete_guest', token });
+          if (isLocalServer()) {
+            await fetch(`/api/guests/${encodeURIComponent(tok)}`, { method: 'DELETE' });
           } else {
-            await fetch(getApiBaseUrl() + '/api/guests/' + encodeURIComponent(token) + '?token=' + encodeURIComponent(token), {
-              method: 'DELETE',
-              headers: getCustomSheetUrl() ? { 'X-Sheet-Url': getCustomSheetUrl() } : {}
-            }).then(async r => {
-              if (r.status === 404 || r.status === 405) {
-                return fetch(getApiBaseUrl() + '/api/guests?token=' + encodeURIComponent(token), {
-                  method: 'DELETE',
-                  headers: getCustomSheetUrl() ? { 'X-Sheet-Url': getCustomSheetUrl() } : {}
-                });
-              }
-              return r;
-            });
+            await callSheetApi(getSheetUrl(), { action: 'delete_guest', token: tok });
           }
-          if (editingToken === token) setCreateMode();
-          showToast(`✓ Removed ${name}`);
+          selectedTokens.delete(tok);
           await loadDirectory();
+          showToast('Guest removed');
         } catch (err) {
-          showToast(err.message, 5000);
-          btn.disabled = false;
+          showToast(err.message, 4000);
+          delBtn.disabled = false;
         }
       }
     });
   }
 
-  // Bulk Manual Morning Reminders (Anti-Ban Paced Guest-by-Guest)
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  if (btnRemind) {
-    btnRemind.addEventListener('click', async () => {
-      const confirmed = allGuests.filter(g => (g.rsvpStatus === 'Yes' || String(g.rsvpStatus).includes('قبول')) && g.phone);
-      if (!confirmed.length) {
-        showAlert(actionStatus, 'No confirmed attending guests (Attending ✓) with WhatsApp numbers found yet.', 'error');
-        showToast('No confirmed attending guests found');
-        return;
-      }
-
-      if (!confirm(`Send individual Reminder on WhatsApp to ${confirmed.length} confirmed attending guest(s) with 4–7s anti-ban delay between each?`)) {
-        return;
-      }
-
-      btnRemind.disabled = true;
-      btnRemind.textContent = 'Sending Reminders...';
-      const requestId = globalThis.crypto?.randomUUID?.() || ('batch-rem-' + Date.now());
-      let sentCount = 0, failedCount = 0;
-
-      try {
-        for (let i = 0; i < confirmed.length; i++) {
-          const g = confirmed[i];
-          const token = g.token || g.id;
-          showAlert(actionStatus, `Sending reminder ${i + 1} of ${confirmed.length} to ${g.name} (anti-ban delay active)…`, 'success');
-          try {
-            const data = useSheetFallback
-              ? await callSheetApi(getSheetUrl(), { action: 'remind_guest', token, requestId })
-              : await hostRequest('remind-guest', {
-                  method: 'POST',
-                  body: JSON.stringify({ token, requestId })
-                });
-            if (!data.success) throw Error(data.error || 'Failed');
-            sentCount++;
-          } catch (_) {
-            failedCount++;
-          }
-          if (i < confirmed.length - 1) {
-            const delayMs = (sentCount > 0 && sentCount % 15 === 0) ? 20000 : (4500 + Math.floor(Math.random() * 3000));
-            showAlert(actionStatus, `Sent ${sentCount} of ${confirmed.length} · Waiting ${Math.round(delayMs / 1000)}s anti-ban delay…`, 'success');
-            await sleep(delayMs);
-          }
-        }
-        const msg = `✓ Individual reminders sent to ${sentCount} guest(s)` + (failedCount ? ` (${failedCount} failed)` : '') + '.';
-        showAlert(actionStatus, msg, 'success');
-        showToast(msg, 4500);
-        await loadDirectory();
-      } catch (err) {
-        showAlert(actionStatus, 'Reminder error: ' + err.message, 'error');
-        showToast('Error: ' + err.message, 5000);
-      } finally {
-        btnRemind.disabled = false;
-        btnRemind.innerHTML = '<span>☀️ Send Morning Reminders (Manual)</span>';
-      }
-    });
-  }
-
-  // Bulk Post-Wedding Thank-You Button (Anti-Ban Paced Guest-by-Guest)
-  if (btnThankYou) {
-    btnThankYou.addEventListener('click', async () => {
-      const attendedPending = allGuests.filter(g => g.attended && !g.postWeddingThankYouSent && g.phone);
-      const confirmedPending = allGuests.filter(g => (g.rsvpStatus === 'Yes' || String(g.rsvpStatus).includes('قبول')) && !g.postWeddingThankYouSent && g.phone);
-
-      let targets = attendedPending;
-      if (!targets.length) {
-        if (!confirmedPending.length) {
-          showAlert(actionStatus, 'All attended/confirmed guests have already received their post-wedding thank-you, or none are marked yet.', 'error');
-          showToast('No pending guests for post-wedding thank-you');
-          return;
-        }
-        if (!confirm(`No guests are marked "Attended" yet. Send individual post-wedding thank-you WhatsApp to ${confirmedPending.length} RSVP-confirmed guest(s) with 4–7s anti-ban delay?`)) {
-          return;
-        }
-        targets = confirmedPending;
-      } else {
-        const note = Date.now() < WEDDING_OVER_TS ? ' (Note: Wedding date is 17 Jan 2027)' : '';
-        if (!confirm(`Send individual post-wedding thank-you WhatsApp to ${targets.length} attended guest(s) with 4–7s anti-ban delay?${note}`)) {
-          return;
-        }
-      }
-
-      btnThankYou.disabled = true;
-      btnThankYou.textContent = 'Sending Thank-Yous...';
-      let sentCount = 0, failedCount = 0;
-
-      try {
-        for (let i = 0; i < targets.length; i++) {
-          const g = targets[i];
-          const token = g.token || g.id;
-          showAlert(actionStatus, `Sending thank-you ${i + 1} of ${targets.length} to ${g.name} (anti-ban delay active)…`, 'success');
-          try {
-            const data = useSheetFallback
-              ? await callSheetApi(getSheetUrl(), { action: 'thank_guest', token })
-              : await hostRequest('thank-guest', {
-                  method: 'POST',
-                  body: JSON.stringify({ token })
-                });
-            if (!data.success) throw Error(data.error || 'Failed');
-            sentCount++;
-          } catch (_) {
-            failedCount++;
-          }
-          if (i < targets.length - 1) {
-            const delayMs = (sentCount > 0 && sentCount % 15 === 0) ? 20000 : (4500 + Math.floor(Math.random() * 3000));
-            showAlert(actionStatus, `Sent ${sentCount} of ${targets.length} · Waiting ${Math.round(delayMs / 1000)}s anti-ban delay…`, 'success');
-            await sleep(delayMs);
-          }
-        }
-        const msg = `✓ Individual post-wedding thank-you sent to ${sentCount} guest(s)` + (failedCount ? ` (${failedCount} failed)` : '') + '.';
-        showAlert(actionStatus, msg, 'success');
-        showToast(msg, 4500);
-        await loadDirectory();
-      } catch (err) {
-        showAlert(actionStatus, 'Thank-you error: ' + err.message, 'error');
-        showToast('Error: ' + err.message, 5000);
-      } finally {
-        btnThankYou.disabled = false;
-        btnThankYou.innerHTML = '<span>💐 Send Post-Wedding Thank-You (Manual)</span>';
-      }
-    });
-  }
-
-  // Automated Schedule Configuration
+  // Schedule Management (Date + Exact HH:MM IST + Targets)
   async function loadSchedule() {
-    const r1 = byId('sched-r1');
-    const r2 = byId('sched-r2');
-    const ty = byId('sched-ty');
-    const hr = byId('sched-hour');
-    const autoConf = byId('sched-auto-confirmed');
-    if (!r1 || !r2 || !ty) return;
     try {
-      const data = await callSheetApi(getSheetUrl(), { action: 'get_schedule' });
-      if (data && data.schedule) {
-        if (data.schedule.reminder1Date) r1.value = data.schedule.reminder1Date;
-        if (data.schedule.reminder2Date) r2.value = data.schedule.reminder2Date;
-        if (data.schedule.thankYouDate) ty.value = data.schedule.thankYouDate;
-        if (hr && data.schedule.sendHour !== undefined) hr.value = String(data.schedule.sendHour);
-        if (autoConf) autoConf.checked = Boolean(data.schedule.autoThankConfirmed);
+      const data = isLocalServer()
+        ? await fetch('/api/schedule').then(r => r.json())
+        : await callSheetApi(getSheetUrl(), { action: 'get_schedule' });
+      const s = data.schedule || {};
+      if (s.reminder1Date && schedR1Inp) schedR1Inp.value = s.reminder1Date;
+      if (s.reminder1Time && schedR1TimeInp) schedR1TimeInp.value = s.reminder1Time;
+      if (s.reminder1Target && schedR1TargetSel) schedR1TargetSel.value = s.reminder1Target;
+      if (s.reminder2Date && schedR2Inp) schedR2Inp.value = s.reminder2Date;
+      if (s.reminder2Time && schedR2TimeInp) schedR2TimeInp.value = s.reminder2Time;
+      if (s.reminder2Target && schedR2TargetSel) schedR2TargetSel.value = s.reminder2Target;
+      if (s.thankYouDate && schedTyInp) schedTyInp.value = s.thankYouDate;
+      if (s.thankYouTime && schedTyTimeInp) schedTyTimeInp.value = s.thankYouTime;
+      if (schedThankConfirmedCb) schedThankConfirmedCb.checked = Boolean(s.autoThankConfirmed);
+      if (schedNoteInp && s.reminderNote !== undefined) schedNoteInp.value = s.reminderNote;
+      if (schedTriggerStatus) {
+        schedTriggerStatus.textContent = isLocalServer()
+          ? 'Local Node 1-min Auto-Scheduler Active'
+          : (s.triggerActive ? 'Google Apps Script 5-min Cloud Trigger Active' : 'Run setup() once in Google Apps Script to activate 5-min cloud trigger');
       }
     } catch (_) {}
   }
 
-  const btnSaveSched = byId('btn-save-schedule');
+  if (btnToggleSchedule && scheduleCard) {
+    btnToggleSchedule.addEventListener('click', () => {
+      scheduleCard.classList.toggle('show');
+      if (scheduleCard.classList.contains('show')) loadSchedule();
+    });
+  }
+  if (btnCloseSched && scheduleCard) {
+    btnCloseSched.addEventListener('click', () => scheduleCard.classList.remove('show'));
+  }
+
   if (btnSaveSched) {
     btnSaveSched.addEventListener('click', async () => {
-      const schedStatus = byId('schedule-status');
-      const r1 = byId('sched-r1')?.value;
-      const r2 = byId('sched-r2')?.value;
-      const ty = byId('sched-ty')?.value;
-      const hr = byId('sched-hour')?.value || '9';
-      const autoConf = byId('sched-auto-confirmed')?.checked ? 'true' : 'false';
-
+      const payload = {
+        action: 'save_schedule',
+        reminder1Date: schedR1Inp?.value || '2026-12-29',
+        reminder1Time: schedR1TimeInp?.value || '10:30',
+        reminder1Target: schedR1TargetSel?.value || 'all',
+        reminder2Date: schedR2Inp?.value || '2027-01-10',
+        reminder2Time: schedR2TimeInp?.value || '10:30',
+        reminder2Target: schedR2TargetSel?.value || 'pending',
+        thankYouDate: schedTyInp?.value || '2027-01-18',
+        thankYouTime: schedTyTimeInp?.value || '10:00',
+        autoThankConfirmed: Boolean(schedThankConfirmedCb?.checked),
+        reminderNote: (schedNoteInp?.value || '').trim()
+      };
       btnSaveSched.disabled = true;
       btnSaveSched.textContent = 'Saving...';
       try {
-        const data = await callSheetApi(getSheetUrl(), {
-          action: 'save_schedule',
-          reminder1Date: r1,
-          reminder2Date: r2,
-          thankYouDate: ty,
-          sendHour: hr,
-          autoThankConfirmed: autoConf
-        });
-        if (!data.success) throw Error(data.error || 'Could not save schedule.');
-        showAlert(schedStatus, `✓ Schedule saved! Reminders: ${r1} & ${r2} | Thank-You: ${ty} (${hr}:00 IST).`, 'success');
-        showToast('✓ Automated schedule saved!');
+        if (isLocalServer()) {
+          await fetch('/api/schedule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+        await callSheetApi(getSheetUrl(), payload, 'POST').catch(() => callSheetApi(getSheetUrl(), payload, 'GET'));
+        showToast('✓ Automated Date & Exact Time Schedule Saved!');
+        await loadSchedule();
       } catch (err) {
-        showAlert(schedStatus, 'Schedule error: ' + err.message, 'error');
+        showToast(err.message, 4500);
       } finally {
         btnSaveSched.disabled = false;
-        btnSaveSched.textContent = '💾 Save Schedule';
+        btnSaveSched.textContent = '💾 Save Exact Schedule & Enable Auto-Send';
       }
     });
   }
 
-  // Mount Bulk Excel / CSV Importer
+  // Settings Footer
+  if (siteUrlInp) siteUrlInp.value = getSiteBaseUrl();
+  if (sheetUrlInp) sheetUrlInp.value = getSheetUrl();
+
+  if (btnSaveSiteUrl) {
+    btnSaveSiteUrl.addEventListener('click', async () => {
+      const url = (siteUrlInp?.value || '').trim().replace(/\/+$/, '');
+      if (!url) return;
+      localStorage.setItem('wedding_site_url', url);
+      try { await callSheetApi(getSheetUrl(), { action: 'set_site_url', url }, 'POST'); } catch (_) {}
+      showToast('✓ Invitation URL updated');
+      renderTable(getFilteredGuests());
+    });
+  }
+  if (btnSaveSheet) {
+    btnSaveSheet.addEventListener('click', () => {
+      const url = (sheetUrlInp?.value || '').trim();
+      if (!url) return;
+      localStorage.setItem('wedding_sheet_url', url);
+      showToast('✓ Sheet URL saved — refreshing...');
+      loadDirectory(true);
+    });
+  }
+
+  // Bulk Excel/CSV Importer Mount
   function initBulkImporter() {
     const mountEl = byId('guest-import');
     if (!mountEl || !window.WeddingGuestImport) return;
     window.WeddingGuestImport.mount(mountEl, {
-      getGuests: async () => {
-        try {
-          const data = await fetchGuests();
-          if (Array.isArray(data.guests)) allGuests = data.guests;
-        } catch (_) {}
-        return allGuests;
-      },
-      createGuest: async guest => {
-        const res = await createOrUpdateGuest({ ...guest, importOnly: true }, false);
-        const link = res.url || (res.guest?.token ? getCleanInviteUrl(res.guest.token) : '');
-        const waStatus = res.status || res.messageStatus || 'Sent';
-        return {
-          message: res.skipped ? 'Already in the guest directory.' : waStatus.startsWith('Queued') ? 'Saved. WhatsApp invitation queued.' : waStatus === 'Failed'
-            ? `Saved (${link}) — WhatsApp failed, click Invite in table`
-            : `Sent ✓ (${link})`
-        };
-      },
-      onComplete: async () => {
-        await loadDirectory();
-        showToast('✓ Bulk guest import finished!');
-      }
+      getGuests: () => allGuests,
+      createGuest: async guest => createOrUpdateGuest(guest, false),
+      onComplete: () => loadDirectory()
     });
   }
 
-  async function initConnection() {
-    updateSiteBadge();
-    updateDownloadLinks();
-    await loadDirectory();
-    loadSchedule();
-    checkGateway();
-  }
-
+  // Initial Boot
+  updateDailyBadge();
   initBulkImporter();
-  initConnection();
-  setInterval(checkGateway, 25000);
+  checkGateway();
+  loadDirectory();
+  loadSchedule();
 })();

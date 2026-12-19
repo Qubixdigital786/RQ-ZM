@@ -1,10 +1,10 @@
 /**
- * Qusai & Zainab Wedding Invitation & WhatsApp RSVP Server
+ * Dr. Rabab & Quaidjohar · Zainab & Mustafa Wedding Invitation & WhatsApp RSVP Server
  * - Serves Invitation Website & Admin Dashboard
  * - Auto-saves & auto-updates Excel (.xlsx & .csv)
- * - OpenWA WhatsApp API integration (Direct, Instant, No Host Key)
+ * - OpenWA WhatsApp API integration (Direct, Anti-Ban Paced, Multi-Number)
  * - Automated RSVP Thank You messages
- * - Automated & One-Click Event Morning Reminders
+ * - Automated Exact Date+Time Event Reminders & Save-the-Date
  */
 
 const http = require('http');
@@ -18,18 +18,28 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const GUESTS_FILE = path.join(DATA_DIR, 'guests.json');
 const WISHES_FILE = path.join(DATA_DIR, 'wishes.json');
+const SCHEDULE_FILE = path.join(DATA_DIR, 'schedule.json');
 const EXCEL_FILE = path.join(__dirname, 'Wedding-Guests.xlsx');
 const CSV_FILE = path.join(DATA_DIR, 'wedding_rsvps.csv');
 
-// OpenWA Gateway Credentials
-const gatewayOrigin = (process.env.OPENWA_BASE_URL || 'http://72.60.96.183:2886').replace(/\/+$/, '');
-const WA_CONFIG = {
-  baseUrl: gatewayOrigin.endsWith('/api') ? gatewayOrigin : gatewayOrigin + '/api',
-  apiKey: process.env.OPENWA_API_KEY || '',
-  instanceId: process.env.OPENWA_SESSION || 'e602dbbd-ac7e-42db-81f5-0a18bd7cb75f'
-};
+const {
+  EVENT_DETAILS,
+  cleanSinglePhone,
+  parsePhones,
+  formatPhoneList,
+  warmupInvitationText,
+  invitationText,
+  reminderText,
+  thankYouText,
+  postWeddingThankYouText,
+  publicSiteOrigin,
+  resolveSheetWebAppUrl,
+  getWaConfig,
+  sendToAllPhones
+} = require('./wedding-messages');
 
-const {invitationText, reminderText, thankYouText, postWeddingThankYouText, publicSiteOrigin, resolveSheetWebAppUrl} = require('./wedding-messages');
+// OpenWA Gateway Credentials
+const WA_CONFIG = getWaConfig();
 
 // Event Details
 const SHEET_WEBAPP_URL = resolveSheetWebAppUrl();
@@ -279,17 +289,22 @@ function saveGuestsAndExportExcel(guests) {
     'Personal invitation link',
     'Token ID',
     'Attended wedding',
-    'Post-wedding thank-you'
+    'Post-wedding thank-you',
+    'Functions Invited',
+    'Remarks'
   ];
 
   const rows = [headers];
 
   guests.forEach(g => {
     const totalAttending = g.rsvpStatus === 'Yes' ? ((Number(g.confirmedGents) || 0) + (Number(g.confirmedLadies) || 0)) : 0;
+    const eventsSummary = typeof g.events === 'string'
+      ? g.events
+      : (Array.isArray(g.events) ? g.events.map(e => `${e.name}:${e.gents || 0}M/${e.ladies || 0}L`).join(' | ') : '');
 
     rows.push([
       g.name || '',
-      g.phone || '',
+      formatPhoneList(g.phone) || g.phone || '',
       Number(g.gentsAllocated) || 0,
       Number(g.ladiesAllocated) || 0,
       g.rsvpStatus === 'Yes' ? 'Attending (قبول چھے)' : (g.rsvpStatus === 'No' ? 'Declined (معذرت)' : 'Pending'),
@@ -305,7 +320,9 @@ function saveGuestsAndExportExcel(guests) {
       g.inviteUrl || '',
       g.token || g.id || '',
       g.attended ? 'Yes' : '',
-      g.postWeddingThankYouSent ? 'Sent' : ''
+      g.postWeddingThankYouSent ? 'Sent' : '',
+      eventsSummary,
+      g.remarks || ''
     ]);
   });
 
@@ -384,9 +401,19 @@ async function checkWhatsAppStatus() {
     });
     if (!res.ok) return { connected: false, error: `HTTP ${res.status}` };
     const data = await res.json();
+    const restriction = data.restriction || null;
+    let statusMsg = data.status || 'Offline';
+    if (restriction && restriction.kind === 'reachout_timelock') {
+      const until = restriction.expiresAt
+        ? new Date(restriction.expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+        : '24h';
+      statusMsg = `Blocked until ${until} IST`;
+    }
     return {
-      connected: data.status === 'ready',
-      status: data.status,
+      connected: data.status === 'ready' && !restriction,
+      status: statusMsg,
+      rawStatus: data.status,
+      restriction,
       phone: data.phone,
       pushName: data.pushName
     };
@@ -395,11 +422,19 @@ async function checkWhatsAppStatus() {
   }
 }
 
-function getInvitationMessage(guest, host) {
+function getInvitationMessage(guest, host, isWarmup = false) {
   const base = host ? String(host).replace(/\/+$/, '') : '';
-  const origin = publicSiteOrigin(base) || 'https://qusai-zainab.vercel.app';
+  const origin = publicSiteOrigin(base) || EVENT_DETAILS.siteUrl;
   const link = `${origin}/?invite=${encodeURIComponent(guest.token)}`;
-  return invitationText(guest.name, guest.gentsAllocated, guest.ladiesAllocated, link);
+  const opts = {
+    gents: guest.gentsAllocated,
+    ladies: guest.ladiesAllocated,
+    events: guest.events || '',
+    remarks: guest.remarks || ''
+  };
+  return isWarmup
+    ? warmupInvitationText(guest.name, origin, opts)
+    : invitationText(guest.name, guest.gentsAllocated, guest.ladiesAllocated, link, opts);
 }
 function getThankYouMessage(guest, status, gents, ladies) {
   return thankYouText(guest.replyName || guest.name, status === 'Yes', gents, ladies);
@@ -410,15 +445,59 @@ const weddingOver = Date.parse('2027-01-18T00:00:00+05:30');
 const autoThanksStart = Date.parse('2027-01-18T09:00:00+05:30');
 const activeMessages = new Map();
 
-async function sendGuestFollowup(token, thanks, requestId, scheduled = false) {
+function loadSchedule() {
+  const defaults = {
+    weddingDate: '2027-01-17',
+    reminder1Date: '2026-12-29',
+    reminder1Time: '10:30',
+    reminder1Target: 'all',
+    reminder2Date: '2027-01-10',
+    reminder2Time: '10:30',
+    reminder2Target: 'pending',
+    thankYouDate: '2027-01-18',
+    thankYouTime: '10:00',
+    sendHour: 10,
+    autoThankConfirmed: false,
+    reminderNote: ''
+  };
+  try {
+    if (fs.existsSync(SCHEDULE_FILE)) {
+      return { ...defaults, ...JSON.parse(fs.readFileSync(SCHEDULE_FILE, 'utf8')) };
+    }
+  } catch (_) {}
+  return defaults;
+}
+
+function saveSchedule(patch) {
+  const current = loadSchedule();
+  const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
+  const isTime = s => /^\d{2}:\d{2}$/.test(String(s || '').trim());
+  if (isDate(patch.reminder1Date)) current.reminder1Date = String(patch.reminder1Date).trim();
+  if (isTime(patch.reminder1Time)) current.reminder1Time = String(patch.reminder1Time).trim();
+  if (['all', 'pending', 'confirmed'].includes(patch.reminder1Target)) current.reminder1Target = patch.reminder1Target;
+  if (isDate(patch.reminder2Date)) current.reminder2Date = String(patch.reminder2Date).trim();
+  if (isTime(patch.reminder2Time)) current.reminder2Time = String(patch.reminder2Time).trim();
+  if (['all', 'pending', 'confirmed'].includes(patch.reminder2Target)) current.reminder2Target = patch.reminder2Target;
+  if (isDate(patch.thankYouDate)) current.thankYouDate = String(patch.thankYouDate).trim();
+  if (isTime(patch.thankYouTime)) current.thankYouTime = String(patch.thankYouTime).trim();
+  if (patch.sendHour !== undefined && !isNaN(Number(patch.sendHour))) {
+    current.sendHour = Math.max(0, Math.min(23, Number(patch.sendHour)));
+  }
+  if (typeof patch.autoThankConfirmed === 'boolean') current.autoThankConfirmed = patch.autoThankConfirmed;
+  if (typeof patch.reminderNote === 'string') current.reminderNote = patch.reminderNote.trim().slice(0, 400);
+  fs.writeFileSync(SCHEDULE_FILE, JSON.stringify(current, null, 2), 'utf8');
+  return current;
+}
+
+async function sendGuestFollowup(token, thanks, requestId, scheduled = false, customNote = '') {
   const guest = loadGuests().find(g => g.token === token || g.id === token);
-  if (!guest || !guest.phone) throw Error('Select a guest with a WhatsApp number.');
+  const phones = parsePhones(guest?.phone);
+  if (!guest || !phones.length) throw Error('Select a guest with a WhatsApp number.');
   const now = Date.now();
-  if (scheduled && thanks && now < autoThanksStart) throw Error('Auto post-wedding thank-yous open on 18 January 2027 at 9:00 AM IST.');
   if (!thanks && guest.rsvpStatus === 'No') throw Error('This guest has declined.');
-  if (scheduled && thanks && !guest.attended) throw Error('Attendance has not been marked.');
+  if (scheduled && thanks && !guest.attended && !loadSchedule().autoThankConfirmed) throw Error('Attendance has not been marked.');
   const eventMorning = now >= morningStart && now < morningEnd;
-  const key = thanks ? 'wedding-thanks' : (eventMorning ? 'event-morning' : (requestId || ('manual-' + Date.now())));
+  const key = thanks ? 'wedding-thanks' : (requestId || (eventMorning ? 'event-morning' : ('manual-' + Date.now())));
   if (!key || !/^[a-zA-Z0-9_-]{1,120}$/.test(key)) throw Error('Invalid reminder request ID.');
   if ((thanks && guest.postWeddingThankYouSent) || (!thanks && (guest.reminderRequests || []).includes(key))) {
     return {success:true, sentCount:0, status:'Already sent'};
@@ -430,8 +509,20 @@ async function sendGuestFollowup(token, thanks, requestId, scheduled = false) {
   }
   const dispatch = (async () => {
     if (thanks && !guest.attended) updateGuest(guest.token, current => { current.attended = true; });
-    const message = thanks ? postWeddingThankYouText(guest.name) : reminderText(guest.name);
-    await sendWhatsAppMessage(guest.phone, message, dispatchKey);
+    const inviteUrl = guest.inviteUrl || `${EVENT_DETAILS.siteUrl}/?invite=${encodeURIComponent(guest.token)}`;
+    const message = thanks
+      ? postWeddingThankYouText(guest.name)
+      : reminderText(guest.name, {
+          gents: guest.gentsAllocated,
+          ladies: guest.ladiesAllocated,
+          events: guest.events || '',
+          remarks: guest.remarks || '',
+          link: inviteUrl,
+          customNote,
+          requestId: key
+        });
+    const r = await sendToAllPhones(phones, message, dispatchKey, WA_CONFIG);
+    if (r.sentCount === 0) throw new Error(r.error || 'WhatsApp delivery failed');
     updateGuest(guest.token, current => {
       if (thanks) {
         current.postWeddingThankYouSent = true;
@@ -440,11 +531,12 @@ async function sendGuestFollowup(token, thanks, requestId, scheduled = false) {
         current.reminderSent = true;
       }
     });
+    return r;
   })();
   activeMessages.set(dispatchKey, dispatch);
   try {
-    await dispatch;
-    return {success:true, sentCount:1, status:'Sent'};
+    const r = await dispatch;
+    return {success:true, sentCount:r.sentCount, totalPhones:r.totalPhones, status:'Sent'};
   } finally {
     activeMessages.delete(dispatchKey);
   }
@@ -606,20 +698,21 @@ const server = http.createServer(async (req, res) => {
   // 3. API: Add / Create Guest & Auto-Send WhatsApp Invitation
   if ((pathname === '/api/guests' || pathname === '/api/host/invites') && req.method === 'POST') {
     const body = await parseBody(req);
-    if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100 || !body.phone) {
-      return sendJson(res, 400, { error: 'Guest name and WhatsApp number are required.' });
+    const phones = parsePhones(body.phone);
+    if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100 || !phones.length) {
+      return sendJson(res, 400, { error: 'Guest name and at least one valid WhatsApp number are required.' });
     }
 
     const guests = loadGuests();
-    const host = publicSiteOrigin(body.siteUrl) || 'https://qusai-zainab.vercel.app';
-    const cleanedPhone = cleanPhoneNumber(body.phone);
+    const host = publicSiteOrigin(body.siteUrl) || EVENT_DETAILS.siteUrl;
+    const formattedPhones = formatPhoneList(phones);
     const gCount = Number(body.gents ?? body.g ?? 2);
     const lCount = Number(body.ladies ?? body.l ?? 2);
-    if (!/^[1-9]\d{7,14}$/.test(cleanedPhone) || ![gCount, lCount].every(n => Number.isInteger(n) && n >= 0 && n <= 25) || !(gCount + lCount)) {
-      return sendJson(res, 400, {error:'Enter a valid phone number and guest counts from 0 to 25, with at least one guest.'});
+    if (![gCount, lCount].every(n => Number.isInteger(n) && n >= 0 && n <= 25) || !(gCount + lCount)) {
+      return sendJson(res, 400, {error:'Enter guest counts from 0 to 25, with at least one guest.'});
     }
 
-    let guest = guests.find(x => cleanPhoneNumber(x.phone) === cleanedPhone);
+    let guest = guests.find(x => parsePhones(x.phone).some(p => phones.includes(p)));
     if (guest && body.importOnly === true) {
       return sendJson(res, 200, {success:true, skipped:true, status:'Already exists', url:guest.inviteUrl, guest});
     }
@@ -633,9 +726,11 @@ const server = http.createServer(async (req, res) => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         name: body.name.trim(),
-        phone: cleanedPhone,
+        phone: formattedPhones,
         gentsAllocated: gCount,
         ladiesAllocated: lCount,
+        events: body.events || '',
+        remarks: String(body.remarks || '').trim(),
         inviteSent: false,
         inviteSentAt: null,
         rsvpStatus: 'Pending',
@@ -651,33 +746,38 @@ const server = http.createServer(async (req, res) => {
       guests.push(guest);
     } else {
       guest.name = body.name.trim();
+      guest.phone = formattedPhones;
       guest.gentsAllocated = gCount;
       guest.ladiesAllocated = lCount;
+      if (body.events !== undefined) guest.events = body.events;
+      if (body.remarks !== undefined) guest.remarks = String(body.remarks || '').trim();
       guest.updatedAt = new Date().toISOString();
       guest.inviteUrl = `${host}/?invite=${guest.token}`;
     }
 
-    // Auto-save in Excel
     saveGuestsAndExportExcel(guests);
 
-    // Auto-send WhatsApp invitation message immediately
     let waResult = null;
-    try {
-      const msg = getInvitationMessage(guest, host);
-      waResult = await sendWhatsAppMessage(guest.phone, msg, body.importOnly ? 'invite:' + token : undefined);
-      updateGuest(guest.token, current => {
-        current.inviteSent = true;
-        current.inviteSentAt = new Date().toISOString();
-      });
-    } catch (err) {
-      waResult = { error: err.message };
+    if (body.skipWhatsApp !== true) {
+      try {
+        const msg = getInvitationMessage(guest, host, body.warmup === true);
+        waResult = await sendToAllPhones(guest.phone, msg, body.importOnly ? 'invite:' + token : undefined, WA_CONFIG);
+        if (waResult.sentCount > 0) {
+          updateGuest(guest.token, current => {
+            current.inviteSent = true;
+            current.inviteSentAt = new Date().toISOString();
+          });
+        }
+      } catch (err) {
+        waResult = { sentCount: 0, error: err.message };
+      }
     }
 
     return sendJson(res, 200, {
       success: true,
       url: guest.inviteUrl,
-      status: waResult.error ? 'Failed' : 'Sent',
-      messageStatus: waResult.error ? 'Failed' : 'Sent',
+      status: body.skipWhatsApp ? 'Saved' : (waResult?.sentCount > 0 ? 'Sent' : 'Failed'),
+      messageStatus: body.skipWhatsApp ? 'Saved' : (waResult?.sentCount > 0 ? 'Sent' : 'Failed'),
       guest: loadGuests().find(g => g.token === token),
       waResult
     });
@@ -696,22 +796,23 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/send-invite' && req.method === 'POST') {
     const body = await parseBody(req);
     const guests = loadGuests();
-    const guest = guests.find(g => g.id === body.id || g.token === body.id || (body.phone && g.phone === cleanPhoneNumber(body.phone)));
+    const guest = guests.find(g => g.id === body.id || g.token === body.id || g.token === body.token || (body.phone && parsePhones(g.phone).some(p => parsePhones(body.phone).includes(p))));
 
-    if (!guest) {
-      return sendJson(res, 404, { error: 'Guest not found' });
+    if (!guest || !parsePhones(guest.phone).length) {
+      return sendJson(res, 404, { error: 'Guest or WhatsApp number not found' });
     }
 
-    const host = publicSiteOrigin(body.siteUrl) || 'https://qusai-zainab.vercel.app';
-    const msg = getInvitationMessage(guest, host);
+    const host = publicSiteOrigin(body.siteUrl) || EVENT_DETAILS.siteUrl;
+    const msg = getInvitationMessage(guest, host, body.warmup === true);
 
     try {
-      const waResult = await sendWhatsAppMessage(guest.phone, msg);
+      const waResult = await sendToAllPhones(guest.phone, msg, `invite:${guest.token}`, WA_CONFIG);
+      if (waResult.sentCount === 0) return sendJson(res, 502, { error: waResult.error });
       updateGuest(guest.token, current => {
         current.inviteSent = true;
         current.inviteSentAt = new Date().toISOString();
       });
-      return sendJson(res, 200, { success: true, waResult });
+      return sendJson(res, 200, { success: true, sentCount: waResult.sentCount, totalPhones: waResult.totalPhones, waResult });
     } catch (err) {
       return sendJson(res, 500, { error: err.message });
     }
@@ -803,18 +904,19 @@ const server = http.createServer(async (req, res) => {
     saveGuestsAndExportExcel(guests);
     if (message) saveWishEntry(replyName || guest.name, message, 'RSVP Form');
 
-    const targetPhone = guest.phone || (body.phone ? cleanPhoneNumber(body.phone) : '');
+    const targetPhones = parsePhones(guest.phone || body.phone);
     const tyMsg = getThankYouMessage(guest, attending, gentsVal, ladiesVal, message);
 
-    // Run WhatsApp dispatch and Google Sheet live sync concurrently for instant delivery
     let waPromise = null;
-    if (targetPhone) {
-      waPromise = sendWhatsAppMessage(targetPhone, tyMsg)
+    if (targetPhones.length) {
+      waPromise = sendToAllPhones(targetPhones, tyMsg, `rsvp:${guest.token}:rev${guest.revision}`, WA_CONFIG)
         .then(res => {
-          updateGuest(guest.token, current => {
-            if (current.revision === guest.revision) current.thankYouSent = true;
-          });
-          guest.thankYouSent = true;
+          if (res.sentCount > 0) {
+            updateGuest(guest.token, current => {
+              if (current.revision === guest.revision) current.thankYouSent = true;
+            });
+            guest.thankYouSent = true;
+          }
           return res;
         })
         .catch(err => ({ error: err.message }));
@@ -833,7 +935,7 @@ const server = http.createServer(async (req, res) => {
           gents: gentsVal,
           ladies: ladiesVal,
           message: message,
-          phone: targetPhone ? '+' + cleanPhoneNumber(targetPhone) : '',
+          phone: formatPhoneList(targetPhones),
           skipWhatsApp: true
         })
       })
@@ -849,14 +951,13 @@ const server = http.createServer(async (req, res) => {
       sheetPromise ? sheetPromise : Promise.resolve({ saved: true })
     ]);
 
-    // Fallback if targetPhone wasn't known upfront
     let finalThankYou = thankYouResult;
     if (!finalThankYou && sheetResult?.phone) {
-      const fallbackPhone = cleanPhoneNumber(sheetResult.phone);
-      if (fallbackPhone) {
+      const fallbackPhones = parsePhones(sheetResult.phone);
+      if (fallbackPhones.length) {
         try {
-          finalThankYou = await sendWhatsAppMessage(fallbackPhone, tyMsg);
-          guest.thankYouSent = true;
+          finalThankYou = await sendToAllPhones(fallbackPhones, tyMsg, `rsvp:${guest.token}:rev${guest.revision}`, WA_CONFIG);
+          if (finalThankYou.sentCount > 0) guest.thankYouSent = true;
         } catch (err) {
           finalThankYou = { error: err.message };
         }
@@ -878,7 +979,9 @@ const server = http.createServer(async (req, res) => {
     const hasGents = Object.hasOwn(body, 'gents') || Object.hasOwn(body, 'g');
     const hasLadies = Object.hasOwn(body, 'ladies') || Object.hasOwn(body, 'l');
     const hasAttended = Object.hasOwn(body, 'attended');
-    if (!body.token || (!hasName && !hasPhone && !hasGents && !hasLadies && !hasAttended)) {
+    const hasEvents = Object.hasOwn(body, 'events');
+    const hasRemarks = Object.hasOwn(body, 'remarks');
+    if (!body.token || (!hasName && !hasPhone && !hasGents && !hasLadies && !hasAttended && !hasEvents && !hasRemarks)) {
       return sendJson(res, 400, {error:'Select a guest and enter at least one field to update.'});
     }
     if (hasName && (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)) {
@@ -887,12 +990,14 @@ const server = http.createServer(async (req, res) => {
     if (hasAttended && typeof body.attended !== 'boolean') {
       return sendJson(res, 400, {error:'Invalid attended status.'});
     }
-    let cleanedPhone = null;
+    let formattedPhones = null;
+    let parsedPhones = [];
     if (hasPhone) {
-      cleanedPhone = cleanPhoneNumber(body.phone);
-      if (!/^[1-9]\d{7,14}$/.test(cleanedPhone)) {
-        return sendJson(res, 400, {error:'Enter a valid WhatsApp number with country code.'});
+      parsedPhones = parsePhones(body.phone);
+      if (!parsedPhones.length) {
+        return sendJson(res, 400, {error:'Enter at least one valid WhatsApp number with country code.'});
       }
+      formattedPhones = formatPhoneList(parsedPhones);
     }
     const gVal = hasGents ? Number(body.gents ?? body.g) : null;
     const lVal = hasLadies ? Number(body.ladies ?? body.l) : null;
@@ -904,26 +1009,28 @@ const server = http.createServer(async (req, res) => {
       const existingGuests = loadGuests();
       const target = existingGuests.find(g => g.token === body.token || g.id === body.token);
       if (!target) return sendJson(res, 404, {error:'Guest not found.'});
-      if (cleanedPhone && existingGuests.some(g => g.token !== target.token && cleanPhoneNumber(g.phone) === cleanedPhone)) {
-        return sendJson(res, 409, {error:'Another guest already uses this WhatsApp number.'});
+      if (parsedPhones.length && existingGuests.some(g => g.token !== target.token && parsePhones(g.phone).some(p => parsedPhones.includes(p)))) {
+        return sendJson(res, 409, {error:'Another guest already uses one of these WhatsApp numbers.'});
       }
       const nextG = hasGents ? gVal : target.gentsAllocated;
       const nextL = hasLadies ? lVal : target.ladiesAllocated;
       if (nextG + nextL < 1) {
         return sendJson(res, 400, {error:'At least 1 guest (Gents or Ladies) is required.'});
       }
-      const host = publicSiteOrigin(body.siteUrl) || 'https://qusai-zainab.vercel.app';
+      const host = publicSiteOrigin(body.siteUrl) || EVENT_DETAILS.siteUrl;
       const guest = updateGuest(target.token, current => {
         if (hasName) current.name = body.name.trim();
-        if (cleanedPhone) current.phone = cleanedPhone;
+        if (formattedPhones) current.phone = formattedPhones;
         if (hasGents) current.gentsAllocated = gVal;
         if (hasLadies) current.ladiesAllocated = lVal;
         if (hasAttended) current.attended = body.attended;
+        if (hasEvents) current.events = body.events;
+        if (hasRemarks) current.remarks = String(body.remarks || '').trim();
         if (host) current.inviteUrl = `${host}/?invite=${current.token}`;
         current.updatedAt = new Date().toISOString();
       });
       let autoThankYou = null;
-      if (hasAttended && body.attended === true && Date.now() >= autoThanksStart && !guest.postWeddingThankYouSent && guest.phone) {
+      if (hasAttended && body.attended === true && Date.now() >= autoThanksStart && !guest.postWeddingThankYouSent && parsePhones(guest.phone).length) {
         try {
           autoThankYou = await sendGuestFollowup(guest.token, true, 'auto-attended', true);
         } catch (err) {
@@ -932,6 +1039,14 @@ const server = http.createServer(async (req, res) => {
       }
       return sendJson(res, 200, {success:true, guest: loadGuests().find(g => g.token === guest.token), autoThankYou});
     } catch (err) { return sendJson(res, 400, {error:err.message}); }
+  }
+
+  if (pathname === '/api/schedule' && req.method === 'GET') {
+    return sendJson(res, 200, { success: true, schedule: loadSchedule() });
+  }
+  if (pathname === '/api/schedule' && req.method === 'POST') {
+    const body = await parseBody(req);
+    return sendJson(res, 200, { success: true, schedule: saveSchedule(body) });
   }
 
   if (['/api/remind-guest', '/api/thank-guest'].includes(pathname) && req.method === 'POST') {
@@ -1018,21 +1133,85 @@ const server = http.createServer(async (req, res) => {
   res.end('404 Not Found');
 });
 
+function istDateAndTime(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+  const get = t => parts.find(p => p.type === t)?.value || '';
+  const hh = get('hour') === '24' ? '00' : get('hour');
+  return {
+    today: `${get('year')}-${get('month')}-${get('day')}`,
+    hm: `${hh}:${get('minute')}`
+  };
+}
+
+let scheduleRunning = false;
 async function checkScheduledMessages() {
-  const now = Date.now();
-  const thanks = now >= autoThanksStart;
-  if (!thanks && (now < morningStart || now >= morningEnd)) return;
-  const guests = loadGuests().filter(g => g.phone && (thanks
-    ? g.attended && !g.postWeddingThankYouSent
-    : g.rsvpStatus === 'Yes' && !(g.reminderRequests || []).includes('event-morning')));
-  for (const guest of guests) {
-    try { await sendGuestFollowup(guest.token, thanks, 'event-morning', true); }
-    catch (err) { console.warn('Scheduled WhatsApp message:', err.message); }
+  if (scheduleRunning) return;
+  scheduleRunning = true;
+  try {
+    const sched = loadSchedule();
+    const { today, hm } = istDateAndTime(new Date());
+    const slotPassed = (d, t) => today > d || (today === d && hm >= (t || '09:00'));
+
+    let slotKey = null;
+    let isThanks = false;
+    let targetMode = 'confirmed';
+
+    if (slotPassed(sched.thankYouDate, sched.thankYouTime)) {
+      slotKey = 'wedding-thanks';
+      isThanks = true;
+    } else if (today >= sched.reminder2Date && today <= sched.weddingDate && slotPassed(sched.reminder2Date, sched.reminder2Time)) {
+      slotKey = `r2-${sched.reminder2Date}`;
+      targetMode = sched.reminder2Target || 'pending';
+    } else if (today >= sched.reminder1Date && today < sched.reminder2Date && slotPassed(sched.reminder1Date, sched.reminder1Time)) {
+      slotKey = `r1-${sched.reminder1Date}`;
+      targetMode = sched.reminder1Target || 'all';
+    } else {
+      return;
+    }
+
+    const status = await checkWhatsAppStatus();
+    if (!status.connected) return;
+
+    const all = loadGuests().filter(g => parsePhones(g.phone).length > 0 && g.rsvpStatus !== 'No');
+    const eligible = all.filter(g => {
+      if (isThanks) {
+        if (g.postWeddingThankYouSent) return false;
+        return Boolean(g.attended || (sched.autoThankConfirmed && g.rsvpStatus === 'Yes'));
+      }
+      if ((g.reminderRequests || []).includes(slotKey)) return false;
+      if (targetMode === 'confirmed') return g.rsvpStatus === 'Yes';
+      if (targetMode === 'pending') return !g.rsvpStatus || g.rsvpStatus === 'Pending';
+      return true;
+    });
+
+    const MAX_PER_TICK = 10;
+    let sent = 0;
+    for (const guest of eligible.slice(0, MAX_PER_TICK)) {
+      if (sent > 0) await new Promise(r => setTimeout(r, 8000 + Math.floor(Math.random() * 6000)));
+      try {
+        await sendGuestFollowup(guest.token, isThanks, slotKey, true, sched.reminderNote || '');
+        sent++;
+      } catch (err) {
+        console.warn('Scheduled WhatsApp message:', err.message);
+        const lower = String(err.message || '').toLowerCase();
+        if (lower.includes('timelock') || lower.includes('restrict') || lower.includes('disconnect')) break;
+      }
+    }
+  } finally {
+    scheduleRunning = false;
   }
 }
 
 if (require.main === module) {
-  setInterval(checkScheduledMessages, 5 * 60 * 1000);
+  setInterval(checkScheduledMessages, 60 * 1000);
   checkScheduledMessages();
 
   // Export initial Excel file on boot
